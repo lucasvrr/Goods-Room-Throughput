@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Goods Room">
+<meta name="theme-color" content="#F0F7FE">
+<title>Goods Room Throughput (Demo)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+/* Gold Coast Airport palette (from goldcoastairport.com.au) */
+:root{
+  --bg:#F0F7FE;          /* deep strata tint */
+  --surface:#FFFFFF;
+  --line:#DDECFC;        /* brand tertiary */
+  --line2:#C2DFFB;
+  --grid:#E8EEF6;
+  --tarmac:#30322F;      /* primary text */
+  --dim:#5E625C;
+  --blue:#2852B0;        /* deep strata brand */
+  --blue-dark:#244484;
+  --sunglow:#FFC629;
+  --retail:#C9850C; --ops:#2852B0;   /* chart series, validated on white */
+  --danger:#D1242F;
+  --ok:#1A7F37;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+/* System font stack: no network needed (SF Pro on iPad, Segoe UI on Windows) */
+body{background:var(--bg);color:var(--tarmac);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font-family:inherit;cursor:pointer}
+.app{height:100%;display:flex;flex-direction:column;padding:18px 22px 20px;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;flex-direction:column;gap:2px}
+.org{font-size:clamp(12px,1.4vw,14px);font-weight:600;color:var(--blue);letter-spacing:.04em;text-transform:uppercase}
+.title{font-weight:800;font-size:clamp(20px,2.8vw,30px);letter-spacing:-.01em}
+.meta{display:flex;align-items:center;gap:16px;color:var(--dim);font-size:clamp(14px,1.8vw,19px);font-variant-numeric:tabular-nums}
+.total{color:var(--tarmac);font-weight:700}
+.hbtn{height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--blue);font-size:16px;font-weight:600}
+.banner{display:none;align-items:center;gap:12px;background:#FFF4D1;border:1px solid #F2CF73;border-radius:14px;padding:8px 8px 8px 16px;font-size:clamp(14px,1.7vw,17px);line-height:1.35}
+.banner.on{display:flex}
+.banner button{margin-left:auto;flex:none;height:40px;padding:0 16px;border-radius:999px;border:1px solid #E5B84A;background:#fff;color:var(--tarmac);font-size:15px;font-weight:700}
+.grid{flex:1;display:grid;gap:18px;grid-template-columns:1fr 1fr;min-height:0}
+@media (orientation:portrait){.grid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.btn{border:none;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:16px;text-align:center;position:relative;overflow:hidden;transition:transform .08s,filter .08s;min-height:0;
+  box-shadow:0 8px 24px rgba(36,68,132,.12)}
+.btn:active{transform:scale(.98);filter:brightness(1.06)}
+.btn.flash::after{content:"";position:absolute;inset:0;background:#fff;opacity:.45;animation:fl .35s ease-out forwards}
+@keyframes fl{to{opacity:0}}
+.btn .name{font-weight:800;font-size:clamp(26px,4.2vw,50px);line-height:1.05;letter-spacing:-.01em}
+.btn .count{font-weight:900;font-size:clamp(64px,11vw,140px);line-height:1;font-variant-numeric:tabular-nums;margin-top:10px}
+.b-retail{background:var(--sunglow);color:var(--tarmac)} .b-ops{background:var(--blue);color:#fff}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.last{color:var(--dim);font-size:clamp(14px,1.8vw,18px)}
+.last b{color:var(--tarmac)}
+.undo{height:56px;padding:0 26px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--tarmac);font-size:18px;font-weight:700}
+.undo:disabled{opacity:.4}
+
+/* tap confirmation */
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;pointer-events:none;
+  background:var(--tarmac);color:#fff;border-radius:999px;padding:8px 8px 8px 24px;display:flex;align-items:center;gap:18px;
+  font-size:clamp(16px,2vw,20px);font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:opacity .15s,transform .15s;z-index:5;white-space:nowrap;max-width:94vw;min-height:58px}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast .tick{color:var(--sunglow);font-weight:900;margin-right:6px}
+.toast button{height:44px;padding:0 22px;border-radius:999px;border:none;background:#fff;color:var(--tarmac);font-size:16px;font-weight:700}
+.toast button[hidden]{display:none}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:var(--bg);display:none;z-index:10;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.overlay.open{display:block}
+.modal{background:rgba(0,0,0,.45);align-items:center;justify-content:center}
+.modal.open{display:flex}
+.pinbox{background:var(--surface);border-radius:20px;padding:26px;width:min(360px,92vw);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.pinbox h2{font-size:20px;margin-bottom:14px}
+.pinbox input{width:100%;font-size:28px;letter-spacing:.4em;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--tarmac)}
+.pinbox .err{color:var(--danger);font-size:14px;min-height:20px;margin-top:8px}
+.pinbox .row{justify-content:center;margin-top:10px}
+
+.report{height:100%;overflow:auto;padding:20px 24px 40px;-webkit-user-select:text;user-select:text}
+.rhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.rhead h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.chip{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--tarmac);font-size:15px;font-weight:600}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.custom{display:none;gap:8px;align-items:center;color:var(--dim);font-size:14px}
+.custom.on{display:flex}
+input[type=date]{background:var(--surface);color:var(--tarmac);border:1px solid var(--line2);border-radius:10px;padding:8px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile .k{color:var(--dim);font-size:13px;display:flex;align-items:center;gap:8px}
+.tile .v{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile .v.sm{font-size:22px;margin-top:10px;white-space:nowrap}
+.tile .s{color:var(--dim);font-size:13px;margin-top:2px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.card .sub{color:var(--dim);font-size:13px;margin-bottom:10px}
+.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;flex:none}
+.seg button{height:36px;padding:0 16px;border:none;background:var(--surface);color:var(--tarmac);font-size:14px;font-weight:600}
+.seg button.on{background:var(--blue);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--dim);font-size:13px;margin-bottom:6px}
+.legend span{display:flex;align-items:center;gap:6px}
+.chartwrap{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;
+  font-size:13px;line-height:1.5;white-space:nowrap;display:none;z-index:2;box-shadow:0 6px 18px rgba(36,68,132,.15)}
+.tip b{display:block;margin-bottom:2px}
+.tip .r{display:flex;align-items:center;gap:6px}
+.empty{color:var(--dim);padding:30px 0;text-align:center}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:600}
+tfoot td{font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pbtn{height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--tarmac);font-size:15px;font-weight:600}
+.pbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.pbtn.danger{color:var(--danger);border-color:#F3C2C5}
+.note{color:var(--dim);font-size:13px;line-height:1.5;margin-top:8px}
+.checks{list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.4}
+.checks li{display:flex;gap:10px;align-items:baseline}
+.checks .ic{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;transform:translateY(4px)}
+.checks .ok{background:var(--ok)} .checks .no{background:var(--danger)}
+.checks .hint{color:var(--dim)}
+@media (max-width:620px){#date{display:none}.undo{white-space:nowrap;padding:0 16px;font-size:16px}.meta>div:nth-child(2){white-space:nowrap}.org span{display:inline-block;margin-top:2px}.meta{gap:10px}.app{padding:14px}.report{padding:16px}.rhead h2{font-size:22px}.toast{padding-left:16px;gap:10px}}
+details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;padding:4px 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="org">Gold Coast Airport · <span style="background:#D1242F;color:#fff;padding:1px 6px;border-radius:4px">DEMO – sample data</span></div><div class="title">Goods Room Throughput</div></div>
+    <div class="meta">
+      <div id="date"></div>
+      <div>Total today: <span class="total" id="total">0</span></div>
+      <button class="hbtn" id="openReports">Reports</button>
+    </div>
+  </header>
+  <div class="banner" id="backupBanner" role="status">
+    <span id="backupText"></span>
+    <button id="backupGo">Open Reports</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <footer>
+    <div class="last" id="last"></div>
+    <button class="undo" id="undo" disabled>↶ Undo last</button>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastMsg"></span>
+  <button id="toastUndo">Undo</button>
+</div>
+
+<!-- PIN -->
+<div class="overlay modal" id="pinModal">
+  <div class="pinbox">
+    <h2>Enter PIN</h2>
+    <input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <div class="err" id="pinErr"></div>
+    <div class="row">
+      <button class="pbtn" id="pinCancel">Cancel</button>
+      <button class="pbtn primary" id="pinOk">Open reports</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reports -->
+<div class="overlay" id="reports">
+  <div class="report">
+    <div class="rhead">
+      <h2>Reports</h2>
+      <button class="pbtn" id="closeReports">Back to counter</button>
+    </div>
+
+    <div class="filters" id="presets"></div>
+    <div class="custom" id="custom" style="margin:-8px 0 18px">
+      From <input type="date" id="from"> to <input type="date" id="to">
+    </div>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="card">
+      <div class="chead">
+        <div><h3 id="chartTitle"></h3><div class="sub" id="chartSub"></div></div>
+        <div class="seg" id="viewSeg"><button data-v="day">Per day</button><button data-v="hour">Per hour</button></div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="chartwrap" id="chartWrap"><div class="tip" id="tip"></div><div id="chart"></div></div>
+    </div>
+
+    <div class="card">
+      <h3>Download or email</h3>
+      <div class="sub">Excel files with sheets for summary, per day, per hour and every entry. On the iPad the share menu opens: choose <b>Mail</b> to email it, or <b>Save to Files</b> / OneDrive / Teams.</div>
+      <div class="row">
+        <button class="pbtn primary" id="dlReport">Excel report (selected period)</button>
+        <button class="pbtn" id="dlBackup">Full backup (all data)</button>
+      </div>
+      <p class="note" id="backupNote"></p>
+    </div>
+
+    <div class="card">
+      <h3 id="tableTitle"></h3>
+      <div id="table"></div>
+    </div>
+
+    <div class="card">
+      <h3>Device check</h3>
+      <div class="sub">Everything should show a green tick on the goods room iPad.</div>
+      <ul class="checks" id="checks"></ul>
+      <p class="note">Tip: turn on <b>Guided Access</b> (iPad Settings → Accessibility → Guided Access) to lock the iPad to this app, and keep it on its charger.</p>
+    </div>
+
+    <details class="card">
+      <summary>Settings</summary>
+      <div style="margin-top:12px" class="row">
+        <input type="password" inputmode="numeric" maxlength="8" id="newPin" placeholder="New PIN" style="font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--tarmac);width:160px">
+        <button class="pbtn" id="savePin">Change PIN</button>
+        <span class="note" id="pinMsg" style="margin:0"></span>
+      </div>
+      <p class="note">The PIN keeps casual users out of the reports. It is not strong security, so don't reuse a PIN from another system.</p>
+      <div style="margin-top:14px" class="row">
+        <button class="pbtn danger" id="clearRange">Delete records in selected period</button>
+        <button class="pbtn" id="resetDemo">Reset demo data</button>
+      </div>
+      <p class="note" id="storageNote"></p>
+    </details>
+  </div>
+</div>
+
+<script>
+(function(){
+  const VERSION='1.1';
+  // ---------- config ----------
+  const CATS = [
+    {id:'retail', name:'Retail Staff & Delivery Workers', short:'Retail & Delivery', cls:'b-retail', color:'#C9850C'},
+    {id:'ops',    name:'Airport Operational',             short:'Airport Operational', cls:'b-ops', color:'#2852B0'}
+  ];
+  const KEY='goodsroom.demo.log.v1', SKEY='goodsroom.demo.settings.v1', DEFAULT_PIN='1234';
+  const BACKUP_DAYS=30;   // remind staff when no full backup in this many days
+
+  // ---------- storage ----------
+  let storageOK = true;
+  function load(k,f){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):f; }catch(e){ storageOK=false; return f; } }
+  function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ storageOK=false; } }
+  let log = load(KEY, []);                         // [{t: epoch ms, c: cat id}]
+  let settings = Object.assign({pin:DEFAULT_PIN, lastBackup:0}, load(SKEY, {}));
+  // ---------- DEMO: fill 6 weeks of sample data on first open ----------
+  const DEMO = true;
+  function demoSeed(){
+    const out=[], now=new Date(); let s=11; const rnd=()=>{ s=(s*9301+49297)%233280; return s/233280; };
+    for(let d=42; d>=0; d--){
+      const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()-d), wkend=[0,6].includes(day.getDay());
+      for(let h=4; h<=22; h++){
+        if(d===0 && h>now.getHours()) break;
+        const peak=(h>=5&&h<=8)?2.2:(h>=13&&h<=16)?1.7:(h>=20)?0.5:1, k=wkend?0.7:1;
+        const nr=Math.round(rnd()*4*peak*k), no=Math.round(rnd()*6*peak*k);
+        for(let i=0;i<nr;i++) out.push({t:+day+h*3.6e6+Math.floor(rnd()*3.6e6),c:'retail'});
+        for(let i=0;i<no;i++) out.push({t:+day+h*3.6e6+Math.floor(rnd()*3.6e6),c:'ops'});
+      }
+    }
+    return out.filter(r=>r.t<=Date.now()).sort((a,b)=>a.t-b.t);
+  }
+  if(DEMO && !log.length){ log=demoSeed(); save(KEY,log); }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+  // ---------- offline + install ----------
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const isInstalled=()=>matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+
+  // ---------- keep the screen on ----------
+  let wakeLock=null;
+  async function keepAwake(){
+    if(!('wakeLock' in navigator) || wakeLock || document.visibilityState!=='visible') return;
+    try{ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{ wakeLock=null; }); }catch(e){}
+  }
+  document.addEventListener('visibilitychange',keepAwake); keepAwake();
+
+  // ---------- dates (local time) ----------
+  const pad=n=>String(n).padStart(2,'0');
+  const dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parseDay=k=>{ const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
+  const addDays=(d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+  const startOfWeek=d=>{ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const wd=(x.getDay()+6)%7; return addDays(x,-wd); }; // Monday
+  const cat=id=>CATS.find(c=>c.id===id)||{name:id,short:id};
+  const fmtDay=k=>parseDay(k).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+  const fmtDate=t=>new Date(t).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+
+  // ---------- counter screen ----------
+  let today = dayKey(new Date());
+  const grid = document.getElementById('grid');
+  grid.innerHTML = CATS.map(c=>`
+    <button class="btn ${c.cls}" data-id="${c.id}">
+      <div class="name">${c.name}</div>
+      <div class="count" id="n-${c.id}">0</div>
+    </button>`).join('');
+  grid.querySelectorAll('.btn').forEach(b=>b.addEventListener('click',()=>record(b)));
+
+  function backupAge(){ if(!log.length) return 0; return Math.floor((Date.now()-(settings.lastBackup||log[0].t))/864e5); }
+
+  function renderCounts(){
+    const counts={}; let total=0;
+    for(const r of log) if(dayKey(new Date(r.t))===today){ counts[r.c]=(counts[r.c]||0)+1; total++; }
+    CATS.forEach(c=>document.getElementById('n-'+c.id).textContent=counts[c.id]||0);
+    document.getElementById('total').textContent=total;
+    document.getElementById('date').textContent=new Date().toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+    const last=log[log.length-1], undo=document.getElementById('undo'), el=document.getElementById('last');
+    if(last && dayKey(new Date(last.t))===today){
+      const d=new Date(last.t);
+      el.innerHTML=`Last: <b>${cat(last.c).name}</b> at ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      undo.disabled=false;
+    } else { el.textContent='Tap once for each person entering.'; undo.disabled=true; }
+    const age=backupAge(), banner=document.getElementById('backupBanner');
+    banner.classList.toggle('on',age>=BACKUP_DAYS);
+    document.getElementById('backupText').innerHTML = settings.lastBackup
+      ? `<b>Backup due:</b> no full backup downloaded in ${age} days. A supervisor can do it in Reports → Full backup.`
+      : `<b>Backup due:</b> no full backup downloaded yet. A supervisor can do it in Reports → Full backup.`;
+  }
+
+  // tap confirmation with its own undo
+  const toast=document.getElementById('toast'), toastMsg=document.getElementById('toastMsg'), toastUndo=document.getElementById('toastUndo');
+  let toastTimer;
+  function showToast(html,withUndo){
+    toastMsg.innerHTML=html; toastUndo.hidden=!withUndo;
+    toast.classList.add('on'); clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>toast.classList.remove('on'),withUndo?4000:2000);
+  }
+
+  let lastTap=0;
+  function record(btn){
+    const now=Date.now();
+    if(now-lastTap<250) return;                     // ignore accidental double-fire
+    lastTap=now;
+    log.push({t:now,c:btn.dataset.id}); save(KEY,log);
+    btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
+    renderCounts();
+    showToast(`<span class="tick">✓</span>${cat(btn.dataset.id).short} recorded`,true);
+    keepAwake();                                    // a tap counts as user activation if the first request was refused
+  }
+  function undoLast(){
+    const last=log[log.length-1];
+    if(!last||dayKey(new Date(last.t))!==today) return;
+    log.pop(); save(KEY,log); renderCounts();
+    showToast(`↶ Removed one ${cat(last.c).short}`,false);
+  }
+  document.getElementById('undo').addEventListener('click',undoLast);
+  toastUndo.addEventListener('click',undoLast);
+  setInterval(()=>{ const k=dayKey(new Date()); if(k!==today){ today=k; renderCounts(); } },30000);
+
+  // ---------- PIN ----------
+  const pinModal=document.getElementById('pinModal'), pinIn=document.getElementById('pin'), pinErr=document.getElementById('pinErr');
+  function askPin(){ pinIn.value=''; pinErr.textContent=''; pinModal.classList.add('open'); setTimeout(()=>pinIn.focus(),50); }
+  document.getElementById('openReports').addEventListener('click',askPin);
+  document.getElementById('backupGo').addEventListener('click',askPin);
+  document.getElementById('pinCancel').addEventListener('click',()=>pinModal.classList.remove('open'));
+  function tryPin(){ if(pinIn.value===settings.pin){ pinModal.classList.remove('open'); openReports(); } else { pinErr.textContent='Incorrect PIN'; pinIn.value=''; } }
+  document.getElementById('pinOk').addEventListener('click',tryPin);
+  pinIn.addEventListener('keydown',e=>{ if(e.key==='Enter') tryPin(); });
+
+  // ---------- reports ----------
+  const reports=document.getElementById('reports');
+  const fromEl=document.getElementById('from'), toEl=document.getElementById('to');
+  const PRESETS=[
+    ['today','Today',()=>{const d=new Date();return [d,d];}],
+    ['yesterday','Yesterday',()=>{const d=addDays(new Date(),-1);return [d,d];}],
+    ['week','This week',()=>[startOfWeek(new Date()),new Date()]],
+    ['lastweek','Last week',()=>{const s=addDays(startOfWeek(new Date()),-7);return [s,addDays(s,6)];}],
+    ['month','This month',()=>{const n=new Date();return [new Date(n.getFullYear(),n.getMonth(),1),n];}],
+    ['lastmonth','Last month',()=>{const n=new Date();return [new Date(n.getFullYear(),n.getMonth()-1,1),new Date(n.getFullYear(),n.getMonth(),0)];}],
+    ['custom','Custom',null]
+  ];
+  let preset='today', view='day';
+  const presetsEl=document.getElementById('presets');
+  presetsEl.innerHTML=PRESETS.map(p=>`<button class="chip" data-p="${p[0]}">${p[1]}</button>`).join('');
+  presetsEl.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{ preset=b.dataset.p; applyPreset(); }));
+  fromEl.addEventListener('change',renderReport); toEl.addEventListener('change',renderReport);
+  const viewSeg=document.getElementById('viewSeg');
+  viewSeg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ view=b.dataset.v; renderReport(); }));
+
+  function applyPreset(){
+    presetsEl.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.p===preset));
+    document.getElementById('custom').classList.toggle('on',preset==='custom');
+    const p=PRESETS.find(x=>x[0]===preset);
+    if(p[2]){ const [a,b]=p[2](); fromEl.value=dayKey(a); toEl.value=dayKey(b); }
+    renderReport();
+  }
+  function openReports(){
+    document.getElementById('legend').innerHTML=CATS.map(c=>`<span><i class="sw" style="background:${c.color}"></i>${c.name}</span>`).join('');
+    reports.classList.add('open'); applyPreset();
+  }
+  document.getElementById('closeReports').addEventListener('click',()=>{ reports.classList.remove('open'); renderCounts(); });
+
+  function range(){ let a=fromEl.value||today, b=toEl.value||today; if(a>b) [a,b]=[b,a]; return [a,b]; }
+  function recsBetween(a,b){ return log.filter(r=>{ const k=dayKey(new Date(r.t)); return k>=a&&k<=b; }); }
+  function inRange(){ const [a,b]=range(); return recsBetween(a,b); }
+  function daysIn(a,b){ const out=[]; for(let d=parseDay(a); dayKey(d)<=b; d=addDays(d,1)) out.push(dayKey(d)); return out; }
+  // days that can actually hold data: not before the first entry, not after today
+  function effDays(a,b){
+    const first=log.length?dayKey(new Date(log[0].t)):a, s=a>first?a:first, e=b<today?b:today;
+    return s>e?0:daysIn(s,e).length;
+  }
+  const sum=counts=>CATS.reduce((s,c)=>s+(counts[c.id]||0),0);
+
+  // aggregate: rows of {label, key, counts:{cat:n}}
+  function byHour(recs){   // hour of day; spans all days in recs
+    const m={}; recs.forEach(r=>{ const h=new Date(r.t).getHours(); (m[h]=m[h]||{})[r.c]=(m[h][r.c]||0)+1; });
+    const hs=Object.keys(m).map(Number); if(!hs.length) return [];
+    const lo=Math.min(...hs), hi=Math.max(...hs), rows=[];
+    for(let h=lo;h<=hi;h++) rows.push({key:h,label:`${pad(h)}:00`,long:`${pad(h)}:00–${pad((h+1)%24)}:00`,counts:m[h]||{}});
+    return rows;
+  }
+  function byDay(recs,a,b){
+    const m={}; recs.forEach(r=>{ const k=dayKey(new Date(r.t)); (m[k]=m[k]||{})[r.c]=(m[k][r.c]||0)+1; });
+    const days=daysIn(a,b);
+    return days.map(k=>({key:k,label:days.length>14?String(parseDay(k).getDate()):fmtDay(k).replace(/,/,''),long:fmtDay(k),counts:m[k]||{}}));
+  }
+  function busiest(hourRows){ let best=null; hourRows.forEach(r=>{ const t=sum(r.counts); if(t&&(!best||t>best.total)) best={...r,total:t}; }); return best; }
+
+  function renderReport(){
+    const [a,b]=range(), recs=inRange(), single=a===b;
+    const tot={}; CATS.forEach(c=>tot[c.id]=0); recs.forEach(r=>tot[r.c]=(tot[r.c]||0)+1);
+    const all=recs.length, nd=effDays(a,b);
+    const label = single ? fmtDay(a) : `${fmtDay(a)} – ${fmtDay(b)}`;
+    const hourRows=byHour(recs), peak=busiest(hourRows);
+
+    // tiles
+    let tiles=CATS.map(c=>`<div class="tile"><div class="k"><i class="sw" style="background:${c.color}"></i>${c.name}</div><div class="v">${tot[c.id].toLocaleString()}</div></div>`).join('');
+    tiles+=`<div class="tile"><div class="k">Total</div><div class="v">${all.toLocaleString()}</div></div>`;
+    if(!single && nd>0) tiles+=`<div class="tile"><div class="k">Average per day</div><div class="v">${(all/nd).toFixed(1)}</div><div class="s">over ${nd} day${nd>1?'s':''} with data</div></div>`;
+    if(peak) tiles+=`<div class="tile"><div class="k">Busiest hour</div><div class="v sm">${peak.long}</div><div class="s">${peak.total.toLocaleString()} ${single?'people':'people in total'}</div></div>`;
+    document.getElementById('tiles').innerHTML=tiles;
+
+    // chart: single day is always per hour; longer periods can switch
+    viewSeg.style.display=single?'none':'';
+    viewSeg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
+    const hourly=single||view==='hour', avgDays=(hourly&&!single)?nd:0;
+    const rows = hourly ? hourRows : byDay(recs,a,b);
+    document.getElementById('chartTitle').textContent = single ? 'Throughput per hour' : hourly ? 'Throughput by hour of day' : 'Throughput per day';
+    document.getElementById('chartSub').textContent = avgDays ? `${label} · totals for each hour across ${nd} day${nd>1?'s':''}` : label;
+    drawChart(rows,avgDays);
+
+    // table
+    document.getElementById('tableTitle').textContent = single ? 'Per hour' : hourly ? 'By hour of day' : 'Per day';
+    if(!rows.length||!all){ document.getElementById('table').innerHTML='<p class="empty">No entries in this period.</p>'; }
+    else{
+      let h=`<table><thead><tr><th>${hourly?'Hour':'Date'}</th>${CATS.map(c=>`<th>${c.short}</th>`).join('')}<th>Total</th>${avgDays?'<th>Avg per day</th>':''}</tr></thead><tbody>`;
+      rows.forEach(r=>{ const s=sum(r.counts); h+=`<tr><td>${r.long}</td>`+CATS.map(c=>`<td>${r.counts[c.id]||0}</td>`).join('')+`<td>${s}</td>${avgDays?`<td>${(s/avgDays).toFixed(1)}</td>`:''}</tr>`; });
+      h+=`</tbody><tfoot><tr><td>Total</td>${CATS.map(c=>`<td>${tot[c.id]}</td>`).join('')}<td>${all}</td>${avgDays?`<td>${(all/avgDays).toFixed(1)}</td>`:''}</tr></tfoot></table>`;
+      document.getElementById('table').innerHTML=h;
+    }
+    document.getElementById('backupNote').textContent = settings.lastBackup
+      ? `Last full backup: ${fmtDate(settings.lastBackup)}. Keep the files somewhere safe; they are the only copy outside this iPad.`
+      : 'No full backup yet. Download one at least once a month; it is the only copy outside this iPad.';
+    document.getElementById('storageNote').textContent = (storageOK?'':'Warning: storage unavailable, data will be lost when the page closes. ')+`${log.length.toLocaleString()} entries stored on this device. Data never leaves the device unless you download it. Version ${VERSION}.`;
+    renderChecks();
+  }
+
+  function renderChecks(){
+    const age=backupAge(), item=(ok,label,hint)=>`<li><span class="ic ${ok?'ok':'no'}">${ok?'✓':'!'}</span><span><b>${label}</b>${!ok&&hint?` <span class="hint">· ${hint}</span>`:''}</span></li>`;
+    document.getElementById('checks').innerHTML=[
+      item(isInstalled(), isInstalled()?'Installed on the Home Screen':'Not installed on the Home Screen', 'On the iPad, open this page in Safari, tap Share → Add to Home Screen, then always open it from the icon. This keeps the data safer.'),
+      item(!!(navigator.serviceWorker&&navigator.serviceWorker.controller), navigator.serviceWorker&&navigator.serviceWorker.controller?'Works without internet':'Offline mode not active yet', 'Open the app once with internet, then close and reopen it.'),
+      item(!!wakeLock, wakeLock?'Screen stays on':'Screen may switch off', 'Set iPad Settings → Display & Brightness → Auto-Lock → Never.'),
+      item(log.length===0||age<BACKUP_DAYS, settings.lastBackup?`Last full backup ${fmtDate(settings.lastBackup)}`:'No full backup yet', 'Use “Full backup (all data)” above.'),
+      item(settings.pin!==DEFAULT_PIN, settings.pin!==DEFAULT_PIN?'PIN changed from the default':'Default PIN still in use', 'Change it under Settings below.')
+    ].join('');
+  }
+
+  // ---------- chart (grouped bars, SVG) ----------
+  const tip=document.getElementById('tip'), wrap=document.getElementById('chartWrap');
+  function niceMax(v){ // 4 gridlines, whole-number steps
+    const raw=Math.max(1,v/4), p=Math.pow(10,Math.floor(Math.log10(raw)));
+    for(const m of [1,2,2.5,3,5,10]){ const s=m*p; if(s>=raw && Number.isInteger(s)) return s*4; }
+    return Math.ceil(raw)*4;
+  }
+  function drawChart(rows,avgDays){
+    const el=document.getElementById('chart'); tip.style.display='none';
+    const max=Math.max(0,...rows.flatMap(r=>CATS.map(c=>r.counts[c.id]||0)));
+    if(!rows.length||max===0){ el.innerHTML='<p class="empty">No entries in this period.</p>'; return; }
+    const W=Math.max(320,wrap.clientWidth), H=280, L=40, R=8, T=10, B=28;
+    const pw=W-L-R, ph=H-T-B, top=niceMax(max), n=rows.length, gw=pw/n;
+    const bw=Math.max(2,Math.min(28,(gw*0.72-2)/CATS.length)), gap=2;
+    const y=v=>T+ph-(v/top)*ph;
+    let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block" font-family="inherit">`;
+    for(let i=0;i<=4;i++){ const v=top*i/4, yy=y(v);
+      s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>`;
+      s+=`<text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--dim)">${Math.round(v)}</text>`; }
+    const every=Math.ceil(n/Math.floor(pw/44));
+    rows.forEach((r,i)=>{
+      const gx=L+i*gw, inner=CATS.length*bw+(CATS.length-1)*gap, x0=gx+(gw-inner)/2;
+      CATS.forEach((c,j)=>{ const v=r.counts[c.id]||0; if(!v) return;
+        const x=x0+j*(bw+gap), yy=y(v), h=T+ph-yy, rr=Math.min(4,bw/2,h);
+        s+=`<path d="M${x},${T+ph} V${yy+rr} Q${x},${yy} ${x+rr},${yy} H${x+bw-rr} Q${x+bw},${yy} ${x+bw},${yy+rr} V${T+ph} Z" fill="${c.color}"/>`; });
+      if(i%every===0) s+=`<text x="${gx+gw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--dim)">${r.label}</text>`;
+      s+=`<rect class="hit" data-i="${i}" x="${gx}" y="${T}" width="${gw}" height="${ph}" fill="transparent"/>`;
+    });
+    s+=`<line x1="${L}" x2="${W-R}" y1="${T+ph}" y2="${T+ph}" stroke="var(--line2)"/></svg>`;
+    el.innerHTML=s;
+    el.querySelectorAll('.hit').forEach(h=>{
+      const show=()=>{ const r=rows[+h.dataset.i], total=sum(r.counts);
+        tip.innerHTML=`<b>${r.long}</b>`+CATS.map(c=>`<div class="r"><i class="sw" style="background:${c.color}"></i>${c.short}: ${r.counts[c.id]||0}</div>`).join('')
+          +`<div class="r">Total: ${total}</div>`+(avgDays?`<div class="r">Avg per day: ${(total/avgDays).toFixed(1)}</div>`:'');
+        tip.style.display='block';
+        const gx=+h.getAttribute('x'), tw=tip.offsetWidth;   // sit beside the hovered group, not over it
+        tip.style.left=(gx+gw+tw+6<=W ? gx+gw+6 : Math.max(0,gx-tw-6))+'px'; tip.style.top='0px';
+        el.querySelectorAll('.hit').forEach(o=>o.setAttribute('fill','transparent')); h.setAttribute('fill','rgba(40,82,176,.06)'); };
+      h.addEventListener('mouseenter',show); h.addEventListener('click',show);
+    });
+    el.querySelector('svg').addEventListener('mouseleave',()=>{ tip.style.display='none'; el.querySelectorAll('.hit').forEach(o=>o.setAttribute('fill','transparent')); });
+  }
+  window.addEventListener('resize',()=>{ if(reports.classList.contains('open')) renderReport(); });
+
+  // ---------- Excel (.xlsx) writer: no library, works offline ----------
+  const XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const enc=new TextEncoder();
+  const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+  const crc32=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+  function zip(files){                                   // stored (uncompressed) zip
+    const u16=n=>[n&255,(n>>>8)&255], u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+    const d=new Date(), dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(), tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+    const parts=[], central=[]; let off=0;
+    for(const f of files){
+      const name=enc.encode(f.name), data=enc.encode(f.text), crc=crc32(data), sz=data.length;
+      const head=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(tm),...u16(dd),...u32(crc),...u32(sz),...u32(sz),...u16(name.length),...u16(0)]);
+      parts.push(head,name,data);
+      central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(tm),...u16(dd),...u32(crc),...u32(sz),...u32(sz),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
+      off+=head.length+name.length+sz;
+    }
+    const cd=central.reduce((s,p)=>s+p.length,0);
+    const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cd),...u32(off),...u16(0)]);
+    return new Blob([...parts,...central,end],{type:XLSX_MIME});
+  }
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const colName=i=>{ let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
+  const serial=k=>{ const [y,m,d]=k.split('-').map(Number); return Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5); };
+  // cells: number | string | {date:'yyyy-mm-dd'} | {time:fraction of day}; row: array or {cells, bold}
+  function sheetXml(sh){
+    let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+    if(sh.header) x+='<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+    x+='<cols>'+sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
+    sh.rows.forEach((row,ri)=>{
+      const cells=Array.isArray(row)?row:row.cells, bold=(sh.header&&ri===0)||row.bold, s=bold?' s="1"':'';
+      x+=`<row r="${ri+1}">`;
+      cells.forEach((v,ci)=>{
+        if(v==null||v==='') return;
+        const r=colName(ci)+(ri+1);
+        if(typeof v==='number') x+=`<c r="${r}"${s}><v>${v}</v></c>`;
+        else if(v.date) x+=`<c r="${r}" s="2"><v>${serial(v.date)}</v></c>`;
+        else if(v.time!=null) x+=`<c r="${r}" s="3"><v>${v.time}</v></c>`;
+        else x+=`<c r="${r}" t="inlineStr"${s}><is><t>${esc(v)}</t></is></c>`;
+      });
+      x+='</row>';
+    });
+    return x+'</sheetData></worksheet>';
+  }
+  function workbook(sheets){
+    const NS='http://schemas.openxmlformats.org', X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    return zip([
+      {name:'[Content_Types].xml',text:X+`<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>`+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'},
+      {name:'_rels/.rels',text:X+`<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+      {name:'xl/workbook.xml',text:X+`<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets>`+sheets.map((s,i)=>`<sheet name="${esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'},
+      {name:'xl/_rels/workbook.xml.rels',text:X+`<Relationships xmlns="${NS}/package/2006/relationships">`+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+      {name:'xl/styles.xml',text:X+`<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="21" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+      ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,text:sheetXml(s)}))
+    ]);
+  }
+
+  function buildReport(recs,a,b){
+    const names=CATS.map(c=>c.name), cw=CATS.map(()=>18), nd=effDays(a,b);
+    const tot={}; CATS.forEach(c=>tot[c.id]=0); recs.forEach(r=>tot[r.c]=(tot[r.c]||0)+1);
+    const hourRows=byHour(recs), peak=busiest(hourRows);
+    const summary=[
+      {cells:['Goods Room Throughput'],bold:true},
+      ['From',{date:a}],['To',{date:b}],
+      ['Generated',new Date().toLocaleString('en-AU')],
+      [],
+      {cells:['Category','Entries'],bold:true},
+      ...CATS.map(c=>[c.name,tot[c.id]]),
+      {cells:['Total',recs.length],bold:true},
+      ...(nd>0?[['Average per day',Math.round(recs.length/nd*10)/10],['Days with data',nd]]:[]),
+      ...(peak?[['Busiest hour',peak.long,peak.total]]:[])
+    ];
+    const perDay=[['Date',...names,'Total']];
+    byDay(recs,a,b).forEach(r=>perDay.push([{date:r.key},...CATS.map(c=>r.counts[c.id]||0),sum(r.counts)]));
+    perDay.push({cells:['Total',...CATS.map(c=>tot[c.id]),recs.length],bold:true});
+    const m={}; recs.forEach(r=>{ const d=new Date(r.t), k=`${dayKey(d)}|${pad(d.getHours())}:00`; (m[k]=m[k]||{})[r.c]=(m[k][r.c]||0)+1; });
+    const perHour=[['Date','Hour',...names,'Total']];
+    Object.keys(m).sort().forEach(k=>{ const [dk,h]=k.split('|'); perHour.push([{date:dk},h,...CATS.map(c=>m[k][c.id]||0),sum(m[k])]); });
+    const hod=[['Hour',...names,'Total','Average per day']];
+    hourRows.forEach(r=>{ const s=sum(r.counts); hod.push([r.long,...CATS.map(c=>r.counts[c.id]||0),s,nd?Math.round(s/nd*10)/10:'']); });
+    const entries=[['Date','Time','Category']];
+    recs.forEach(r=>{ const d=new Date(r.t); entries.push([{date:dayKey(d)},{time:(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400},cat(r.c).name]); });
+    return workbook([
+      {name:'Summary',rows:summary,widths:[26,32,10]},
+      {name:'Per day',rows:perDay,widths:[14,...cw,10],header:true},
+      {name:'Per hour',rows:perHour,widths:[14,10,...cw,10],header:true},
+      {name:'By hour of day',rows:hod,widths:[16,...cw,10,16],header:true},
+      {name:'Every entry',rows:entries,widths:[14,12,32],header:true}
+    ]);
+  }
+
+  // share sheet on iPad (Mail, Files, OneDrive, Teams), normal download elsewhere
+  async function deliver(filename,blob){
+    try{
+      const file=new File([blob],filename,{type:blob.type});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:filename}); return true; }
+    }catch(e){ if(e.name==='AbortError') return false; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    return true;
+  }
+  const fileTag=(a,b)=>a===b?a:`${a}_to_${b}`;
+
+  document.getElementById('dlReport').addEventListener('click',()=>{
+    const [a,b]=range(), recs=inRange();
+    if(!recs.length) return alert('No entries in this period.');
+    deliver(`goods-room-report_${fileTag(a,b)}.xlsx`,buildReport(recs,a,b));
+  });
+  document.getElementById('dlBackup').addEventListener('click',async()=>{
+    if(!log.length) return alert('There are no entries to back up yet.');
+    const a=dayKey(new Date(log[0].t)), b=today;
+    if(await deliver(`goods-room-backup_${fileTag(a,b)}.xlsx`,buildReport(log.slice(),a,b))){
+      settings.lastBackup=Date.now(); save(SKEY,settings); renderReport(); renderCounts();
+    }
+  });
+
+  // ---------- settings ----------
+  document.getElementById('savePin').addEventListener('click',()=>{
+    const v=document.getElementById('newPin').value.trim(), msg=document.getElementById('pinMsg');
+    if(!/^\d{4,8}$/.test(v)){ msg.textContent='PIN must be 4–8 digits.'; return; }
+    settings.pin=v; save(SKEY,settings); document.getElementById('newPin').value=''; msg.textContent='PIN updated.'; renderChecks();
+  });
+  document.getElementById('clearRange').addEventListener('click',()=>{
+    const [a,b]=range(), n=inRange().length;
+    if(!n) return alert('No entries in this period.');
+    if(!confirm(`Permanently delete ${n} entries from ${a} to ${b}? Download them first if you need them.`)) return;
+    log=log.filter(r=>{ const k=dayKey(new Date(r.t)); return k<a||k>b; });
+    save(KEY,log); renderReport(); renderCounts();
+  });
+
+  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); save(KEY,log); renderReport(); renderCounts(); });
+  renderCounts();
+})();
+</script>
+</body>
+</html>
