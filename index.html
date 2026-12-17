@@ -121,6 +121,7 @@ th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--dim);font-weight:600}
 tfoot td{font-weight:800}
+td.u{color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pbtn{height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--tarmac);font-size:15px;font-weight:600}
 .pbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -239,13 +240,13 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='1.1';
+  const VERSION='1.2';
   // ---------- config ----------
   const CATS = [
     {id:'retail', name:'Retail Staff & Delivery Workers', short:'Retail & Delivery', cls:'b-retail', color:'#C9850C'},
     {id:'ops',    name:'Airport Operational',             short:'Airport Operational', cls:'b-ops', color:'#2852B0'}
   ];
-  const KEY='goodsroom.demo.log.v1', SKEY='goodsroom.demo.settings.v1', DEFAULT_PIN='1234';
+  const KEY='goodsroom.demo.log.v1', UKEY='goodsroom.demo.undo.v1', SKEY='goodsroom.demo.settings.v1', DEFAULT_PIN='1234';
   const BACKUP_DAYS=30;   // remind staff when no full backup in this many days
 
   // ---------- storage ----------
@@ -253,6 +254,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   function load(k,f){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):f; }catch(e){ storageOK=false; return f; } }
   function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ storageOK=false; } }
   let log = load(KEY, []);                         // [{t: epoch ms, c: cat id}]
+  let undos = load(UKEY, []);                      // undone taps: [{t: when undone, c: cat id, o: time of the tap removed}]
   let settings = Object.assign({pin:DEFAULT_PIN, lastBackup:0}, load(SKEY, {}));
   // ---------- DEMO: fill 6 weeks of sample data on first open ----------
   const DEMO = true;
@@ -270,7 +272,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     }
     return out.filter(r=>r.t<=Date.now()).sort((a,b)=>a.t-b.t);
   }
+  function demoUndos(recs){    // about 1.5% of taps were mistakes, undone a few seconds later
+    let s=5; const rnd=()=>{ s=(s*9301+49297)%233280; return s/233280; };
+    return recs.filter(()=>rnd()<0.015).map(r=>({t:r.t+3000+Math.floor(rnd()*15000),c:r.c,o:r.t})).filter(u=>u.t<=Date.now());
+  }
   if(DEMO && !log.length){ log=demoSeed(); save(KEY,log); }
+  if(DEMO && localStorage.getItem(UKEY)===null){ undos=demoUndos(log); save(UKEY,undos); }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 
   // ---------- offline + install ----------
@@ -349,7 +356,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   function undoLast(){
     const last=log[log.length-1];
     if(!last||dayKey(new Date(last.t))!==today) return;
-    log.pop(); save(KEY,log); renderCounts();
+    log.pop(); save(KEY,log);
+    undos.push({t:Date.now(),c:last.c,o:last.t}); save(UKEY,undos);
+    renderCounts();
     showToast(`↶ Removed one ${cat(last.c).short}`,false);
   }
   document.getElementById('undo').addEventListener('click',undoLast);
@@ -402,6 +411,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   function range(){ let a=fromEl.value||today, b=toEl.value||today; if(a>b) [a,b]=[b,a]; return [a,b]; }
   function recsBetween(a,b){ return log.filter(r=>{ const k=dayKey(new Date(r.t)); return k>=a&&k<=b; }); }
   function inRange(){ const [a,b]=range(); return recsBetween(a,b); }
+  function undosBetween(a,b){ return undos.filter(u=>{ const k=dayKey(new Date(u.t)); return k>=a&&k<=b; }); }
   function daysIn(a,b){ const out=[]; for(let d=parseDay(a); dayKey(d)<=b; d=addDays(d,1)) out.push(dayKey(d)); return out; }
   // days that can actually hold data: not before the first entry, not after today
   function effDays(a,b){
@@ -410,40 +420,42 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   }
   const sum=counts=>CATS.reduce((s,c)=>s+(counts[c.id]||0),0);
 
-  // aggregate: rows of {label, key, counts:{cat:n}}
-  function byHour(recs){   // hour of day; spans all days in recs
-    const m={}; recs.forEach(r=>{ const h=new Date(r.t).getHours(); (m[h]=m[h]||{})[r.c]=(m[h][r.c]||0)+1; });
+  // aggregate: rows of {label, key, counts:{cat:n, _u: undone taps}}
+  function tally(m,k,c){ (m[k]=m[k]||{})[c]=(m[k][c]||0)+1; }
+  function byHour(recs,und=[]){   // hour of day; spans all days in recs
+    const m={}; recs.forEach(r=>tally(m,new Date(r.t).getHours(),r.c)); und.forEach(u=>tally(m,new Date(u.t).getHours(),'_u'));
     const hs=Object.keys(m).map(Number); if(!hs.length) return [];
     const lo=Math.min(...hs), hi=Math.max(...hs), rows=[];
     for(let h=lo;h<=hi;h++) rows.push({key:h,label:`${pad(h)}:00`,long:`${pad(h)}:00–${pad((h+1)%24)}:00`,counts:m[h]||{}});
     return rows;
   }
-  function byDay(recs,a,b){
-    const m={}; recs.forEach(r=>{ const k=dayKey(new Date(r.t)); (m[k]=m[k]||{})[r.c]=(m[k][r.c]||0)+1; });
+  function byDay(recs,a,b,und=[]){
+    const m={}; recs.forEach(r=>tally(m,dayKey(new Date(r.t)),r.c)); und.forEach(u=>tally(m,dayKey(new Date(u.t)),'_u'));
     const days=daysIn(a,b);
     return days.map(k=>({key:k,label:days.length>14?String(parseDay(k).getDate()):fmtDay(k).replace(/,/,''),long:fmtDay(k),counts:m[k]||{}}));
   }
   function busiest(hourRows){ let best=null; hourRows.forEach(r=>{ const t=sum(r.counts); if(t&&(!best||t>best.total)) best={...r,total:t}; }); return best; }
 
   function renderReport(){
-    const [a,b]=range(), recs=inRange(), single=a===b;
+    const [a,b]=range(), recs=inRange(), und=undosBetween(a,b), single=a===b;
     const tot={}; CATS.forEach(c=>tot[c.id]=0); recs.forEach(r=>tot[r.c]=(tot[r.c]||0)+1);
-    const all=recs.length, nd=effDays(a,b);
+    const all=recs.length, nu=und.length, nd=effDays(a,b);
     const label = single ? fmtDay(a) : `${fmtDay(a)} – ${fmtDay(b)}`;
-    const hourRows=byHour(recs), peak=busiest(hourRows);
+    const hourRows=byHour(recs,und), peak=busiest(hourRows);
 
     // tiles
     let tiles=CATS.map(c=>`<div class="tile"><div class="k"><i class="sw" style="background:${c.color}"></i>${c.name}</div><div class="v">${tot[c.id].toLocaleString()}</div></div>`).join('');
     tiles+=`<div class="tile"><div class="k">Total</div><div class="v">${all.toLocaleString()}</div></div>`;
     if(!single && nd>0) tiles+=`<div class="tile"><div class="k">Average per day</div><div class="v">${(all/nd).toFixed(1)}</div><div class="s">over ${nd} day${nd>1?'s':''} with data</div></div>`;
     if(peak) tiles+=`<div class="tile"><div class="k">Busiest hour</div><div class="v sm">${peak.long}</div><div class="s">${peak.total.toLocaleString()} ${single?'people':'people in total'}</div></div>`;
+    tiles+=`<div class="tile"><div class="k">Undone taps</div><div class="v">${nu.toLocaleString()}</div><div class="s">${nu?`${(nu/(all+nu)*100).toFixed(1)}% of all taps`:'no taps undone'}</div></div>`;
     document.getElementById('tiles').innerHTML=tiles;
 
     // chart: single day is always per hour; longer periods can switch
     viewSeg.style.display=single?'none':'';
     viewSeg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
     const hourly=single||view==='hour', avgDays=(hourly&&!single)?nd:0;
-    const rows = hourly ? hourRows : byDay(recs,a,b);
+    const rows = hourly ? hourRows : byDay(recs,a,b,und);
     document.getElementById('chartTitle').textContent = single ? 'Throughput per hour' : hourly ? 'Throughput by hour of day' : 'Throughput per day';
     document.getElementById('chartSub').textContent = avgDays ? `${label} · totals for each hour across ${nd} day${nd>1?'s':''}` : label;
     drawChart(rows,avgDays);
@@ -452,9 +464,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     document.getElementById('tableTitle').textContent = single ? 'Per hour' : hourly ? 'By hour of day' : 'Per day';
     if(!rows.length||!all){ document.getElementById('table').innerHTML='<p class="empty">No entries in this period.</p>'; }
     else{
-      let h=`<table><thead><tr><th>${hourly?'Hour':'Date'}</th>${CATS.map(c=>`<th>${c.short}</th>`).join('')}<th>Total</th>${avgDays?'<th>Avg per day</th>':''}</tr></thead><tbody>`;
-      rows.forEach(r=>{ const s=sum(r.counts); h+=`<tr><td>${r.long}</td>`+CATS.map(c=>`<td>${r.counts[c.id]||0}</td>`).join('')+`<td>${s}</td>${avgDays?`<td>${(s/avgDays).toFixed(1)}</td>`:''}</tr>`; });
-      h+=`</tbody><tfoot><tr><td>Total</td>${CATS.map(c=>`<td>${tot[c.id]}</td>`).join('')}<td>${all}</td>${avgDays?`<td>${(all/avgDays).toFixed(1)}</td>`:''}</tr></tfoot></table>`;
+      let h=`<table><thead><tr><th>${hourly?'Hour':'Date'}</th>${CATS.map(c=>`<th>${c.short}</th>`).join('')}<th>Total</th>${avgDays?'<th>Avg per day</th>':''}<th>Undone</th></tr></thead><tbody>`;
+      rows.forEach(r=>{ const s=sum(r.counts); h+=`<tr><td>${r.long}</td>`+CATS.map(c=>`<td>${r.counts[c.id]||0}</td>`).join('')+`<td>${s}</td>${avgDays?`<td>${(s/avgDays).toFixed(1)}</td>`:''}<td class="u">${r.counts._u||0}</td></tr>`; });
+      h+=`</tbody><tfoot><tr><td>Total</td>${CATS.map(c=>`<td>${tot[c.id]}</td>`).join('')}<td>${all}</td>${avgDays?`<td>${(all/avgDays).toFixed(1)}</td>`:''}<td class="u">${nu}</td></tr></tfoot></table>`;
       document.getElementById('table').innerHTML=h;
     }
     document.getElementById('backupNote').textContent = settings.lastBackup
@@ -508,7 +520,8 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     el.querySelectorAll('.hit').forEach(h=>{
       const show=()=>{ const r=rows[+h.dataset.i], total=sum(r.counts);
         tip.innerHTML=`<b>${r.long}</b>`+CATS.map(c=>`<div class="r"><i class="sw" style="background:${c.color}"></i>${c.short}: ${r.counts[c.id]||0}</div>`).join('')
-          +`<div class="r">Total: ${total}</div>`+(avgDays?`<div class="r">Avg per day: ${(total/avgDays).toFixed(1)}</div>`:'');
+          +`<div class="r">Total: ${total}</div>`+(avgDays?`<div class="r">Avg per day: ${(total/avgDays).toFixed(1)}</div>`:'')
+          +(r.counts._u?`<div class="r" style="color:var(--dim)">Undone: ${r.counts._u}</div>`:'');
         tip.style.display='block';
         const gx=+h.getAttribute('x'), tw=tip.offsetWidth;   // sit beside the hovered group, not over it
         tip.style.left=(gx+gw+tw+6<=W ? gx+gw+6 : Math.max(0,gx-tw-6))+'px'; tip.style.top='0px';
@@ -574,37 +587,46 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     ]);
   }
 
-  function buildReport(recs,a,b){
+  const dayFrac=t=>{ const d=new Date(t); return (d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400; };
+  function buildReport(recs,und,a,b){
     const names=CATS.map(c=>c.name), cw=CATS.map(()=>18), nd=effDays(a,b);
-    const tot={}; CATS.forEach(c=>tot[c.id]=0); recs.forEach(r=>tot[r.c]=(tot[r.c]||0)+1);
-    const hourRows=byHour(recs), peak=busiest(hourRows);
+    const tot={}, utot={}; CATS.forEach(c=>{ tot[c.id]=0; utot[c.id]=0; });
+    recs.forEach(r=>tot[r.c]=(tot[r.c]||0)+1); und.forEach(u=>utot[u.c]=(utot[u.c]||0)+1);
+    const hourRows=byHour(recs,und), peak=busiest(hourRows), nu=und.length;
     const summary=[
       {cells:['Goods Room Throughput'],bold:true},
       ['From',{date:a}],['To',{date:b}],
       ['Generated',new Date().toLocaleString('en-AU')],
       [],
-      {cells:['Category','Entries'],bold:true},
-      ...CATS.map(c=>[c.name,tot[c.id]]),
-      {cells:['Total',recs.length],bold:true},
+      {cells:['Category','Entries','Undone taps'],bold:true},
+      ...CATS.map(c=>[c.name,tot[c.id],utot[c.id]]),
+      {cells:['Total',recs.length,nu],bold:true},
       ...(nd>0?[['Average per day',Math.round(recs.length/nd*10)/10],['Days with data',nd]]:[]),
-      ...(peak?[['Busiest hour',peak.long,peak.total]]:[])
+      ...(peak?[['Busiest hour',peak.long,peak.total]]:[]),
+      ['Undone taps, share of all taps',nu?`${(nu/(recs.length+nu)*100).toFixed(1)}%`:'0%'],
+      [],
+      ['Entries are the people counted. Undone taps were removed with Undo and are not included in the entries.']
     ];
-    const perDay=[['Date',...names,'Total']];
-    byDay(recs,a,b).forEach(r=>perDay.push([{date:r.key},...CATS.map(c=>r.counts[c.id]||0),sum(r.counts)]));
-    perDay.push({cells:['Total',...CATS.map(c=>tot[c.id]),recs.length],bold:true});
-    const m={}; recs.forEach(r=>{ const d=new Date(r.t), k=`${dayKey(d)}|${pad(d.getHours())}:00`; (m[k]=m[k]||{})[r.c]=(m[k][r.c]||0)+1; });
-    const perHour=[['Date','Hour',...names,'Total']];
-    Object.keys(m).sort().forEach(k=>{ const [dk,h]=k.split('|'); perHour.push([{date:dk},h,...CATS.map(c=>m[k][c.id]||0),sum(m[k])]); });
-    const hod=[['Hour',...names,'Total','Average per day']];
-    hourRows.forEach(r=>{ const s=sum(r.counts); hod.push([r.long,...CATS.map(c=>r.counts[c.id]||0),s,nd?Math.round(s/nd*10)/10:'']); });
+    const perDay=[['Date',...names,'Total','Undone taps']];
+    byDay(recs,a,b,und).forEach(r=>perDay.push([{date:r.key},...CATS.map(c=>r.counts[c.id]||0),sum(r.counts),r.counts._u||0]));
+    perDay.push({cells:['Total',...CATS.map(c=>tot[c.id]),recs.length,nu],bold:true});
+    const m={}, hk=t=>{ const d=new Date(t); return `${dayKey(d)}|${pad(d.getHours())}:00`; };
+    recs.forEach(r=>tally(m,hk(r.t),r.c)); und.forEach(u=>tally(m,hk(u.t),'_u'));
+    const perHour=[['Date','Hour',...names,'Total','Undone taps']];
+    Object.keys(m).sort().forEach(k=>{ const [dk,h]=k.split('|'); perHour.push([{date:dk},h,...CATS.map(c=>m[k][c.id]||0),sum(m[k]),m[k]._u||0]); });
+    const hod=[['Hour',...names,'Total','Average per day','Undone taps']];
+    hourRows.forEach(r=>{ const s=sum(r.counts); hod.push([r.long,...CATS.map(c=>r.counts[c.id]||0),s,nd?Math.round(s/nd*10)/10:'',r.counts._u||0]); });
     const entries=[['Date','Time','Category']];
-    recs.forEach(r=>{ const d=new Date(r.t); entries.push([{date:dayKey(d)},{time:(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400},cat(r.c).name]); });
+    recs.forEach(r=>entries.push([{date:dayKey(new Date(r.t))},{time:dayFrac(r.t)},cat(r.c).name]));
+    const undone=[['Date','Time undone','Category','Time of the tap undone']];
+    und.forEach(u=>undone.push([{date:dayKey(new Date(u.t))},{time:dayFrac(u.t)},cat(u.c).name,u.o?{time:dayFrac(u.o)}:'']));
     return workbook([
-      {name:'Summary',rows:summary,widths:[26,32,10]},
-      {name:'Per day',rows:perDay,widths:[14,...cw,10],header:true},
-      {name:'Per hour',rows:perHour,widths:[14,10,...cw,10],header:true},
-      {name:'By hour of day',rows:hod,widths:[16,...cw,10,16],header:true},
-      {name:'Every entry',rows:entries,widths:[14,12,32],header:true}
+      {name:'Summary',rows:summary,widths:[30,32,14]},
+      {name:'Per day',rows:perDay,widths:[14,...cw,10,13],header:true},
+      {name:'Per hour',rows:perHour,widths:[14,10,...cw,10,13],header:true},
+      {name:'By hour of day',rows:hod,widths:[16,...cw,10,16,13],header:true},
+      {name:'Every entry',rows:entries,widths:[14,12,32],header:true},
+      {name:'Undone taps',rows:undone,widths:[14,14,32,22],header:true}
     ]);
   }
 
@@ -623,12 +645,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   document.getElementById('dlReport').addEventListener('click',()=>{
     const [a,b]=range(), recs=inRange();
     if(!recs.length) return alert('No entries in this period.');
-    deliver(`goods-room-report_${fileTag(a,b)}.xlsx`,buildReport(recs,a,b));
+    deliver(`goods-room-report_${fileTag(a,b)}.xlsx`,buildReport(recs,undosBetween(a,b),a,b));
   });
   document.getElementById('dlBackup').addEventListener('click',async()=>{
     if(!log.length) return alert('There are no entries to back up yet.');
     const a=dayKey(new Date(log[0].t)), b=today;
-    if(await deliver(`goods-room-backup_${fileTag(a,b)}.xlsx`,buildReport(log.slice(),a,b))){
+    if(await deliver(`goods-room-backup_${fileTag(a,b)}.xlsx`,buildReport(log.slice(),undosBetween(a,b),a,b))){
       settings.lastBackup=Date.now(); save(SKEY,settings); renderReport(); renderCounts();
     }
   });
@@ -643,11 +665,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     const [a,b]=range(), n=inRange().length;
     if(!n) return alert('No entries in this period.');
     if(!confirm(`Permanently delete ${n} entries from ${a} to ${b}? Download them first if you need them.`)) return;
-    log=log.filter(r=>{ const k=dayKey(new Date(r.t)); return k<a||k>b; });
-    save(KEY,log); renderReport(); renderCounts();
+    const keep=r=>{ const k=dayKey(new Date(r.t)); return k<a||k>b; };
+    log=log.filter(keep); undos=undos.filter(keep);
+    save(KEY,log); save(UKEY,undos); renderReport(); renderCounts();
   });
 
-  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); save(KEY,log); renderReport(); renderCounts(); });
+  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); undos=demoUndos(log); save(KEY,log); save(UKEY,undos); renderReport(); renderCounts(); });
   renderCounts();
 })();
 </script>
