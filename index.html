@@ -132,6 +132,7 @@ td.u{color:var(--dim)}
 .checks .ic{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;transform:translateY(4px)}
 .checks .ok{background:var(--ok)} .checks .no{background:var(--danger)}
 .checks .hint{color:var(--dim)}
+.xbtn{flex:none;width:40px;height:40px;margin:-6px -6px 0 0;border-radius:50%;border:1px solid var(--line2);background:var(--surface);color:var(--dim);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}
 @media (max-width:620px){#date{display:none}.undo{white-space:nowrap;padding:0 16px;font-size:16px}.meta>div:nth-child(2){white-space:nowrap}.org span{display:inline-block;margin-top:2px}.meta{gap:10px}.app{padding:14px}.report{padding:16px}.rhead h2{font-size:22px}.toast{padding-left:16px;gap:10px}}
 details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;padding:4px 0}
 </style>
@@ -214,9 +215,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
       <div id="table"></div>
     </div>
 
-    <div class="card">
-      <h3>Device check</h3>
-      <div class="sub">Everything should show a green tick on the goods room iPad.</div>
+    <div class="card" id="checksCard">
+      <div class="chead">
+        <div><h3>Device check</h3>
+        <div class="sub">Everything should show a green tick on the goods room iPad.</div></div>
+        <button class="xbtn" id="hideChecks" aria-label="Hide device check" title="Hide device check">×</button>
+      </div>
       <ul class="checks" id="checks"></ul>
       <p class="note">Tip: turn on <b>Guided Access</b> (iPad Settings → Accessibility → Guided Access) to lock the iPad to this app, and keep it on its charger.</p>
     </div>
@@ -232,6 +236,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
       <div style="margin-top:14px" class="row">
         <button class="pbtn danger" id="clearRange">Delete records in selected period</button>
         <button class="pbtn" id="resetDemo">Reset demo data</button>
+        <button class="pbtn" id="showChecks">Show device check again</button>
       </div>
       <p class="note" id="storageNote"></p>
     </details>
@@ -240,7 +245,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='1.2';
+  const VERSION='1.3';
   // ---------- config ----------
   const CATS = [
     {id:'retail', name:'Retail Staff & Delivery Workers', short:'Retail & Delivery', cls:'b-retail', color:'#C9850C'},
@@ -477,6 +482,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   }
 
   function renderChecks(){
+    document.getElementById('checksCard').style.display=settings.hideChecks?'none':'';
+    document.getElementById('showChecks').style.display=settings.hideChecks?'':'none';
+    if(settings.hideChecks) return;
     const age=backupAge(), item=(ok,label,hint)=>`<li><span class="ic ${ok?'ok':'no'}">${ok?'✓':'!'}</span><span><b>${label}</b>${!ok&&hint?` <span class="hint">· ${hint}</span>`:''}</span></li>`;
     document.getElementById('checks').innerHTML=[
       item(isInstalled(), isInstalled()?'Installed on the Home Screen':'Not installed on the Home Screen', 'On the iPad, open this page in Safari, tap Share → Add to Home Screen, then always open it from the icon. This keeps the data safer.'),
@@ -486,6 +494,10 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
       item(settings.pin!==DEFAULT_PIN, settings.pin!==DEFAULT_PIN?'PIN changed from the default':'Default PIN still in use', 'Change it under Settings below.')
     ].join('');
   }
+
+  function setChecksHidden(v){ settings.hideChecks=v; save(SKEY,settings); renderChecks(); }
+  document.getElementById('hideChecks').addEventListener('click',()=>setChecksHidden(true));
+  document.getElementById('showChecks').addEventListener('click',()=>setChecksHidden(false));
 
   // ---------- chart (grouped bars, SVG) ----------
   const tip=document.getElementById('tip'), wrap=document.getElementById('chartWrap');
