@@ -22,8 +22,9 @@ All paths are relative, so it works from a sub-folder.
 
 ## Before going live
 
-- In `index.html` set `const DEMO = false;` and remove the red "DEMO – sample data" badge in the header.
-- Data is stored under the key `goodsroom.demo.log.v1`; change `KEY`/`SKEY` (drop `demo`) so live data never mixes with demo data.
+- In `index.html` set `const DEMO = false;` (this also hides the red "Demo" badge).
+- Data is stored under keys starting `goodsroom.demo.`; change `KEY`, `UKEY` and `SKEY` (drop `demo`) so live data never mixes with demo data.
+- Official logo: add the file `gca-logo.png` next to `index.html`; it replaces the "GCA" letters on the start screen.
 
 ## Updating
 

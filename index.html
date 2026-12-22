@@ -5,114 +5,119 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Goods Room">
-<meta name="theme-color" content="#F0F7FE">
+<meta name="theme-color" content="#0E1A2B">
 <title>Goods Room Throughput (Demo)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <style>
-/* Gold Coast Airport palette (from goldcoastairport.com.au) */
+/* Theme: dark navy with Gold Coast gold and teal */
 :root{
-  --bg:#F0F7FE;          /* deep strata tint */
-  --surface:#FFFFFF;
-  --line:#DDECFC;        /* brand tertiary */
-  --line2:#C2DFFB;
-  --grid:#E8EEF6;
-  --tarmac:#30322F;      /* primary text */
-  --dim:#5E625C;
-  --blue:#2852B0;        /* deep strata brand */
-  --blue-dark:#244484;
-  --sunglow:#FFC629;
-  --retail:#C9850C; --ops:#2852B0;   /* chart series, validated on white */
-  --danger:#D1242F;
-  --ok:#1A7F37;
+  --bg:#0E1A2B; --bg2:#0B1524;
+  --card:#15243A; --card2:#1B2D47;
+  --line:#24395A; --line2:#30496F;
+  --text:#EEF3F9; --dim:#94A5BC;
+  --gold:#F5C242; --teal:#18B4C9; --teal2:#0E8EA3;
+  --danger:#FF6B6B; --ok:#3FB950;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-/* System font stack: no network needed (SF Pro on iPad, Segoe UI on Windows) */
-body{background:var(--bg);color:var(--tarmac);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
-  -webkit-user-select:none;user-select:none;overflow:hidden;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{background:var(--bg2);color:var(--text);
+  font-family:"Avenir Next",Avenir,Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;overflow:hidden}
 button{font-family:inherit;cursor:pointer}
-.app{height:100%;display:flex;flex-direction:column;padding:18px 22px 20px;gap:16px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;flex-direction:column;gap:2px}
-.org{font-size:clamp(12px,1.4vw,14px);font-weight:600;color:var(--blue);letter-spacing:.04em;text-transform:uppercase}
-.title{font-weight:800;font-size:clamp(20px,2.8vw,30px);letter-spacing:-.01em}
-.meta{display:flex;align-items:center;gap:16px;color:var(--dim);font-size:clamp(14px,1.8vw,19px);font-variant-numeric:tabular-nums}
-.total{color:var(--tarmac);font-weight:700}
-.hbtn{height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--blue);font-size:16px;font-weight:600}
-.banner{display:none;align-items:center;gap:12px;background:#FFF4D1;border:1px solid #F2CF73;border-radius:14px;padding:8px 8px 8px 16px;font-size:clamp(14px,1.7vw,17px);line-height:1.35}
-.banner.on{display:flex}
-.banner button{margin-left:auto;flex:none;height:40px;padding:0 16px;border-radius:999px;border:1px solid #E5B84A;background:#fff;color:var(--tarmac);font-size:15px;font-weight:700}
-.grid{flex:1;display:grid;gap:18px;grid-template-columns:1fr 1fr;min-height:0}
-@media (orientation:portrait){.grid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
-.btn{border:none;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:8px;padding:16px;text-align:center;position:relative;overflow:hidden;transition:transform .08s,filter .08s;min-height:0;
-  box-shadow:0 8px 24px rgba(36,68,132,.12)}
-.btn:active{transform:scale(.98);filter:brightness(1.06)}
-.btn.flash::after{content:"";position:absolute;inset:0;background:#fff;opacity:.45;animation:fl .35s ease-out forwards}
+
+/* ---------- kiosk screen ---------- */
+.app{position:relative;height:100%;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 12%,#1A2B43 0%,#0F1C2E 55%,#0B1524 100%)}
+.topbar{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));right:calc(18px + env(safe-area-inset-right));
+  display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.topbar>*{pointer-events:auto}
+.demo{background:#D1242F;color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:6px;text-transform:uppercase}
+.corner{height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--dim);font-size:15px;font-weight:600}
+.kiosk{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:calc(clamp(56px,8vh,90px) + env(safe-area-inset-top)) calc(clamp(18px,4.5vw,64px) + env(safe-area-inset-right)) calc(clamp(60px,13vh,140px) + env(safe-area-inset-bottom)) calc(clamp(18px,4.5vw,64px) + env(safe-area-inset-left))}
+.brand{display:flex;flex-direction:column;align-items:center}
+.logo-mark{font-weight:900;font-size:clamp(54px,10vh,108px);line-height:.9;letter-spacing:-.04em}
+.logo-mark .g{color:var(--gold)} .logo-mark .ca{color:var(--teal)}
+.logo-img{display:none;height:clamp(54px,10vh,108px);width:auto}
+.has-logo .logo-img{display:block} .has-logo .logo-mark{display:none}
+.logo-name{margin-top:clamp(6px,1.2vh,12px);font-weight:700;font-size:clamp(14px,2.6vh,27px);letter-spacing:.06em;color:#fff}
+.logo-rule{width:clamp(140px,19vw,310px);height:5px;border-radius:3px;background:var(--teal);margin-top:clamp(10px,1.8vh,18px)}
+.title{margin-top:clamp(16px,3.6vh,42px);font-weight:700;font-size:min(10vh,9vw);line-height:1;letter-spacing:-.01em;color:#fff}
+.prompt{margin-top:clamp(12px,2.4vh,24px);font-weight:600;font-size:clamp(13px,2.4vh,24px);letter-spacing:.32em;padding-left:.32em;color:#AAB6C6}
+.grid{margin-top:clamp(26px,5.5vh,60px);width:100%;max-width:1520px;display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2.6vw,44px)}
+.cat{position:relative;overflow:hidden;border-radius:clamp(18px,2.2vw,30px);min-height:clamp(120px,26vh,280px);
+  display:flex;align-items:center;gap:clamp(12px,2vw,30px);padding:clamp(18px,3vh,36px) clamp(18px,3vw,48px);text-align:left;
+  box-shadow:0 18px 40px rgba(0,0,0,.35);transition:transform .08s,filter .08s}
+.cat>*{position:relative}
+.cat::before{content:"";position:absolute;right:-12%;bottom:-55%;width:75%;height:100%;border-radius:50%;background:rgba(255,255,255,.09)}
+.cat:active{transform:scale(.98);filter:brightness(1.07)}
+.cat.flash::after{content:"";position:absolute;inset:0;background:#fff;opacity:.4;animation:fl .35s ease-out forwards}
 @keyframes fl{to{opacity:0}}
-.btn .name{font-weight:800;font-size:clamp(26px,4.2vw,50px);line-height:1.05;letter-spacing:-.01em}
-.btn .count{font-weight:900;font-size:clamp(64px,11vw,140px);line-height:1;font-variant-numeric:tabular-nums;margin-top:10px}
-.b-retail{background:var(--sunglow);color:var(--tarmac)} .b-ops{background:var(--blue);color:#fff}
-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
-.last{color:var(--dim);font-size:clamp(14px,1.8vw,18px)}
-.last b{color:var(--tarmac)}
-.undo{height:56px;padding:0 26px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--tarmac);font-size:18px;font-weight:700}
-.undo:disabled{opacity:.4}
+.b-retail{background:linear-gradient(180deg,#FFD565 0%,#F2B92E 100%);color:#151C28;border:2px solid rgba(255,255,255,.35)}
+.b-ops{background:linear-gradient(180deg,#1BB2C7 0%,#0E8FA4 100%);color:#fff;border:2px solid rgba(255,255,255,.2)}
+.cat .ico{flex:none;width:clamp(52px,8vh,110px);height:clamp(52px,8vh,110px)}
+.cat .txt{flex:1;display:flex;flex-direction:column;gap:6px}
+.cat .name{font-weight:700;font-size:clamp(22px,min(4.4vh,2.6vw),46px);line-height:1.12}
+.cat .sub{font-weight:500;font-size:clamp(15px,min(2.7vh,1.7vw),28px);opacity:.85}
+.cat .chev{flex:none;width:clamp(26px,4vh,44px);height:clamp(26px,4vh,44px)}
+.waves{position:absolute;z-index:0;left:0;right:0;bottom:0;width:100%;height:clamp(70px,15vh,160px);pointer-events:none}
+@media (orientation:portrait){.grid{grid-template-columns:1fr}.cat{min-height:clamp(110px,17vh,220px)}.cat .name{font-size:clamp(22px,3.4vh,44px)}.cat .sub{font-size:clamp(15px,2vh,26px)}}
 
 /* tap confirmation */
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;pointer-events:none;
-  background:var(--tarmac);color:#fff;border-radius:999px;padding:8px 8px 8px 24px;display:flex;align-items:center;gap:18px;
-  font-size:clamp(16px,2vw,20px);font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:opacity .15s,transform .15s;z-index:5;white-space:nowrap;max-width:94vw;min-height:58px}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;pointer-events:none;
+  background:#fff;color:var(--bg);border-radius:999px;padding:8px 8px 8px 26px;display:flex;align-items:center;gap:18px;
+  font-size:clamp(16px,2.4vh,22px);font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.45);transition:opacity .15s,transform .15s;z-index:5;white-space:nowrap;max-width:94vw;min-height:62px}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast .tick{color:var(--sunglow);font-weight:900;margin-right:6px}
-.toast button{height:44px;padding:0 22px;border-radius:999px;border:none;background:#fff;color:var(--tarmac);font-size:16px;font-weight:700}
+.toast .tick{color:var(--teal2);font-weight:900;margin-right:8px}
+.toast button{height:46px;padding:0 24px;border-radius:999px;border:none;background:var(--bg);color:#fff;font-size:17px;font-weight:700}
 .toast button[hidden]{display:none}
 
-/* overlays */
+/* ---------- overlays ---------- */
 .overlay{position:fixed;inset:0;background:var(--bg);display:none;z-index:10;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .overlay.open{display:block}
-.modal{background:rgba(0,0,0,.45);align-items:center;justify-content:center}
+.modal{background:rgba(3,8,16,.7);align-items:center;justify-content:center}
 .modal.open{display:flex}
-.pinbox{background:var(--surface);border-radius:20px;padding:26px;width:min(360px,92vw);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.pinbox{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;width:min(360px,92vw);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .pinbox h2{font-size:20px;margin-bottom:14px}
-.pinbox input{width:100%;font-size:28px;letter-spacing:.4em;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--tarmac)}
+.pinbox input{width:100%;font-size:28px;letter-spacing:.4em;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--text)}
 .pinbox .err{color:var(--danger);font-size:14px;min-height:20px;margin-top:8px}
 .pinbox .row{justify-content:center;margin-top:10px}
 
+/* ---------- reports ---------- */
 .report{height:100%;overflow:auto;padding:20px 24px 40px;-webkit-user-select:text;user-select:text}
 .rhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.rhead h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.rhead h2{font-size:26px;font-weight:700}
+.rhead .kicker{color:var(--teal);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;margin-bottom:2px}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
-.chip{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--tarmac);font-size:15px;font-weight:600}
-.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:15px;font-weight:600}
+.chip.on{background:var(--teal);border-color:var(--teal);color:var(--bg2)}
 .custom{display:none;gap:8px;align-items:center;color:var(--dim);font-size:14px}
 .custom.on{display:flex}
-input[type=date]{background:var(--surface);color:var(--tarmac);border:1px solid var(--line2);border-radius:10px;padding:8px;font-size:15px}
+input[type=date]{color-scheme:dark;background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:8px;font-size:15px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .tile .k{color:var(--dim);font-size:13px;display:flex;align-items:center;gap:8px}
-.tile .v{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile .v{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
 .tile .v.sm{font-size:22px;margin-top:10px;white-space:nowrap}
 .tile .s{color:var(--dim);font-size:13px;margin-top:2px}
-.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
 .card h3{font-size:15px;font-weight:700;margin-bottom:4px}
 .card .sub{color:var(--dim);font-size:13px;margin-bottom:10px}
 .chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;flex:none}
-.seg button{height:36px;padding:0 16px;border:none;background:var(--surface);color:var(--tarmac);font-size:14px;font-weight:600}
-.seg button.on{background:var(--blue);color:#fff}
+.seg button{height:36px;padding:0 16px;border:none;background:var(--card);color:var(--text);font-size:14px;font-weight:600}
+.seg button.on{background:var(--teal);color:var(--bg2)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--dim);font-size:13px;margin-bottom:6px}
 .legend span{display:flex;align-items:center;gap:6px}
 .chartwrap{position:relative}
-.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;
-  font-size:13px;line-height:1.5;white-space:nowrap;display:none;z-index:2;box-shadow:0 6px 18px rgba(36,68,132,.15)}
+.tip{position:absolute;pointer-events:none;background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;
+  font-size:13px;line-height:1.5;white-space:nowrap;display:none;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .tip b{display:block;margin-bottom:2px}
 .tip .r{display:flex;align-items:center;gap:6px}
 .empty{color:var(--dim);padding:30px 0;text-align:center}
@@ -120,42 +125,54 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font
 th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--dim);font-weight:600}
-tfoot td{font-weight:800}
+tfoot td{font-weight:800;border-bottom:none}
 td.u{color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.pbtn{height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--tarmac);font-size:15px;font-weight:600}
-.pbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-.pbtn.danger{color:var(--danger);border-color:#F3C2C5}
+.pbtn{height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-size:15px;font-weight:600}
+.pbtn.primary{background:var(--gold);border-color:var(--gold);color:var(--bg2)}
+.pbtn.danger{color:var(--danger);border-color:rgba(255,107,107,.45);background:transparent}
 .note{color:var(--dim);font-size:13px;line-height:1.5;margin-top:8px}
 .checks{list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.4}
 .checks li{display:flex;gap:10px;align-items:baseline}
 .checks .ic{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;transform:translateY(4px)}
 .checks .ok{background:var(--ok)} .checks .no{background:var(--danger)}
 .checks .hint{color:var(--dim)}
-.xbtn{flex:none;width:40px;height:40px;margin:-6px -6px 0 0;border-radius:50%;border:1px solid var(--line2);background:var(--surface);color:var(--dim);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}
-@media (max-width:620px){#date{display:none}.undo{white-space:nowrap;padding:0 16px;font-size:16px}.meta>div:nth-child(2){white-space:nowrap}.org span{display:inline-block;margin-top:2px}.meta{gap:10px}.app{padding:14px}.report{padding:16px}.rhead h2{font-size:22px}.toast{padding-left:16px;gap:10px}}
+.xbtn{flex:none;width:40px;height:40px;margin:-6px -6px 0 0;border-radius:50%;border:1px solid var(--line2);background:var(--card2);color:var(--dim);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}
 details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;padding:4px 0}
+.field{font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--text);width:160px}
+@media (max-width:620px){.report{padding:16px}.rhead h2{font-size:22px}.toast{padding-left:16px;gap:10px}}
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
-    <div class="brand"><div class="org">Gold Coast Airport · <span style="background:#D1242F;color:#fff;padding:1px 6px;border-radius:4px">DEMO – sample data</span></div><div class="title">Goods Room Throughput</div></div>
-    <div class="meta">
-      <div id="date"></div>
-      <div>Total today: <span class="total" id="total">0</span></div>
-      <button class="hbtn" id="openReports">Reports</button>
-    </div>
-  </header>
-  <div class="banner" id="backupBanner" role="status">
-    <span id="backupText"></span>
-    <button id="backupGo">Open Reports</button>
+  <div class="topbar">
+    <span class="demo">Demo · sample data</span>
+    <button class="corner" id="openReports">Reports</button>
   </div>
-  <div class="grid" id="grid"></div>
-  <footer>
-    <div class="last" id="last"></div>
-    <button class="undo" id="undo" disabled>↶ Undo last</button>
-  </footer>
+
+  <main class="kiosk">
+    <div class="brand">
+      <!-- To use the official logo, add the file gca-logo.png next to index.html: it replaces the GCA letters. -->
+      <img class="logo-img" src="gca-logo.png" alt="Gold Coast Airport" onload="document.body.classList.add('has-logo')" onerror="this.remove()">
+      <div class="logo-mark" aria-hidden="true"><span class="g">G</span><span class="ca">CA</span></div>
+      <div class="logo-name">GOLD COAST AIRPORT</div>
+      <div class="logo-rule"></div>
+    </div>
+    <h1 class="title">Goods Room</h1>
+    <div class="prompt">SELECT YOUR CATEGORY</div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <svg class="waves" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="wt" x1="0" x2="1"><stop offset="0" stop-color="#18B4C9" stop-opacity=".95"/><stop offset="1" stop-color="#18B4C9" stop-opacity="0"/></linearGradient>
+      <linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#F5C242" stop-opacity="0"/><stop offset="1" stop-color="#F5C242" stop-opacity=".95"/></linearGradient>
+    </defs>
+    <path d="M0 58 C260 78 540 168 940 200 L0 200 Z" fill="url(#wt)"/>
+    <path d="M0 92 C270 112 560 186 940 206 L0 206 Z" fill="#0D1828"/>
+    <path d="M640 200 C960 168 1280 112 1600 98 L1600 200 Z" fill="url(#wg)"/>
+    <path d="M640 206 C980 186 1300 146 1600 138 L1600 206 Z" fill="#0D1828"/>
+  </svg>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
@@ -180,8 +197,8 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 <div class="overlay" id="reports">
   <div class="report">
     <div class="rhead">
-      <h2>Reports</h2>
-      <button class="pbtn" id="closeReports">Back to counter</button>
+      <div><div class="kicker">Gold Coast Airport · Goods Room</div><h2>Reports</h2></div>
+      <button class="pbtn" id="closeReports">Back to start</button>
     </div>
 
     <div class="filters" id="presets"></div>
@@ -202,12 +219,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
     <div class="card">
       <h3>Download or email</h3>
-      <div class="sub">Excel files with sheets for summary, per day, per hour and every entry. On the iPad the share menu opens: choose <b>Mail</b> to email it, or <b>Save to Files</b> / OneDrive / Teams.</div>
+      <div class="sub">Excel file with three sheets: per day, per hour and every entry. On the iPad the share menu opens: choose <b>Mail</b> to email it, or <b>Save to Files</b> / OneDrive / Teams.</div>
       <div class="row">
-        <button class="pbtn primary" id="dlReport">Excel report (selected period)</button>
-        <button class="pbtn" id="dlBackup">Full backup (all data)</button>
+        <button class="pbtn primary" id="dlReport">Excel (selected period)</button>
+        <button class="pbtn" id="dlAll">Excel (all dates)</button>
       </div>
-      <p class="note" id="backupNote"></p>
     </div>
 
     <div class="card">
@@ -228,7 +244,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     <details class="card">
       <summary>Settings</summary>
       <div style="margin-top:12px" class="row">
-        <input type="password" inputmode="numeric" maxlength="8" id="newPin" placeholder="New PIN" style="font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--tarmac);width:160px">
+        <input class="field" type="password" inputmode="numeric" maxlength="8" id="newPin" placeholder="New PIN">
         <button class="pbtn" id="savePin">Change PIN</button>
         <span class="note" id="pinMsg" style="margin:0"></span>
       </div>
@@ -245,14 +261,19 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='1.3';
+  const VERSION='2.0';
   // ---------- config ----------
+  const ICONS={
+    box:'<svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 56 18v28L32 58 8 46V18z"/><path d="M8 18l24 12 24-12M32 30v28M20 12l24 12"/></svg>',
+    plane:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>'
+  };
+  const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  // ids stay 'retail' and 'ops' so earlier records keep their category
   const CATS = [
-    {id:'retail', name:'Retail Staff & Delivery Workers', short:'Retail & Delivery', cls:'b-retail', color:'#C9850C'},
-    {id:'ops',    name:'Airport Operational',             short:'Airport Operational', cls:'b-ops', color:'#2852B0'}
+    {id:'retail', name:'Retail Staff & Delivery Workers', short:'Retail & Delivery', sub:'', icon:'box', cls:'b-retail', color:'#F5C242'},
+    {id:'ops',    name:'Airport Operators', short:'Airport Operators', sub:'Airlines and airport staff', icon:'plane', cls:'b-ops', color:'#18B4C9'}
   ];
   const KEY='goodsroom.demo.log.v1', UKEY='goodsroom.demo.undo.v1', SKEY='goodsroom.demo.settings.v1', DEFAULT_PIN='1234';
-  const BACKUP_DAYS=30;   // remind staff when no full backup in this many days
 
   // ---------- storage ----------
   let storageOK = true;
@@ -260,7 +281,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ storageOK=false; } }
   let log = load(KEY, []);                         // [{t: epoch ms, c: cat id}]
   let undos = load(UKEY, []);                      // undone taps: [{t: when undone, c: cat id, o: time of the tap removed}]
-  let settings = Object.assign({pin:DEFAULT_PIN, lastBackup:0}, load(SKEY, {}));
+  let settings = Object.assign({pin:DEFAULT_PIN}, load(SKEY, {}));
   // ---------- DEMO: fill 6 weeks of sample data on first open ----------
   const DEMO = true;
   function demoSeed(){
@@ -283,6 +304,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   }
   if(DEMO && !log.length){ log=demoSeed(); save(KEY,log); }
   if(DEMO && localStorage.getItem(UKEY)===null){ undos=demoUndos(log); save(UKEY,undos); }
+  if(!DEMO) document.querySelector('.demo').remove();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 
   // ---------- offline + install ----------
@@ -295,7 +317,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     if(!('wakeLock' in navigator) || wakeLock || document.visibilityState!=='visible') return;
     try{ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{ wakeLock=null; }); }catch(e){}
   }
-  document.addEventListener('visibilitychange',keepAwake); keepAwake();
+  keepAwake();
 
   // ---------- dates (local time) ----------
   const pad=n=>String(n).padStart(2,'0');
@@ -305,38 +327,22 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   const startOfWeek=d=>{ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const wd=(x.getDay()+6)%7; return addDays(x,-wd); }; // Monday
   const cat=id=>CATS.find(c=>c.id===id)||{name:id,short:id};
   const fmtDay=k=>parseDay(k).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
-  const fmtDate=t=>new Date(t).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
 
-  // ---------- counter screen ----------
+  // "today" follows the clock: checked every 30 s, whenever the app comes back to the front, and on every tap
   let today = dayKey(new Date());
+  function checkDay(){ const k=dayKey(new Date()); if(k!==today){ today=k; if(reports.classList.contains('open')) applyPreset(); } }
+  setInterval(checkDay,30000);
+  document.addEventListener('visibilitychange',()=>{ checkDay(); keepAwake(); });
+
+  // ---------- start screen ----------
   const grid = document.getElementById('grid');
   grid.innerHTML = CATS.map(c=>`
-    <button class="btn ${c.cls}" data-id="${c.id}">
-      <div class="name">${c.name}</div>
-      <div class="count" id="n-${c.id}">0</div>
+    <button class="cat ${c.cls}" data-id="${c.id}">
+      ${ICONS[c.icon]}
+      <span class="txt"><span class="name">${c.name.replace('&','&amp;')}</span>${c.sub?`<span class="sub">${c.sub}</span>`:''}</span>
+      ${CHEV}
     </button>`).join('');
-  grid.querySelectorAll('.btn').forEach(b=>b.addEventListener('click',()=>record(b)));
-
-  function backupAge(){ if(!log.length) return 0; return Math.floor((Date.now()-(settings.lastBackup||log[0].t))/864e5); }
-
-  function renderCounts(){
-    const counts={}; let total=0;
-    for(const r of log) if(dayKey(new Date(r.t))===today){ counts[r.c]=(counts[r.c]||0)+1; total++; }
-    CATS.forEach(c=>document.getElementById('n-'+c.id).textContent=counts[c.id]||0);
-    document.getElementById('total').textContent=total;
-    document.getElementById('date').textContent=new Date().toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
-    const last=log[log.length-1], undo=document.getElementById('undo'), el=document.getElementById('last');
-    if(last && dayKey(new Date(last.t))===today){
-      const d=new Date(last.t);
-      el.innerHTML=`Last: <b>${cat(last.c).name}</b> at ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      undo.disabled=false;
-    } else { el.textContent='Tap once for each person entering.'; undo.disabled=true; }
-    const age=backupAge(), banner=document.getElementById('backupBanner');
-    banner.classList.toggle('on',age>=BACKUP_DAYS);
-    document.getElementById('backupText').innerHTML = settings.lastBackup
-      ? `<b>Backup due:</b> no full backup downloaded in ${age} days. A supervisor can do it in Reports → Full backup.`
-      : `<b>Backup due:</b> no full backup downloaded yet. A supervisor can do it in Reports → Full backup.`;
-  }
+  grid.querySelectorAll('.cat').forEach(b=>b.addEventListener('click',()=>record(b)));
 
   // tap confirmation with its own undo
   const toast=document.getElementById('toast'), toastMsg=document.getElementById('toastMsg'), toastUndo=document.getElementById('toastUndo');
@@ -344,37 +350,33 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   function showToast(html,withUndo){
     toastMsg.innerHTML=html; toastUndo.hidden=!withUndo;
     toast.classList.add('on'); clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>toast.classList.remove('on'),withUndo?4000:2000);
+    toastTimer=setTimeout(()=>toast.classList.remove('on'),withUndo?6000:2000);
   }
 
   let lastTap=0;
   function record(btn){
     const now=Date.now();
-    if(now-lastTap<250) return;                     // ignore accidental double-fire
-    lastTap=now;
+    if(now-lastTap<400) return;                     // ignore accidental double-fire
+    lastTap=now; checkDay();
     log.push({t:now,c:btn.dataset.id}); save(KEY,log);
     btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
-    renderCounts();
-    showToast(`<span class="tick">✓</span>${cat(btn.dataset.id).short} recorded`,true);
+    showToast(`<span class="tick">✓</span>Recorded: ${cat(btn.dataset.id).short}`,true);
     keepAwake();                                    // a tap counts as user activation if the first request was refused
   }
   function undoLast(){
+    checkDay();
     const last=log[log.length-1];
     if(!last||dayKey(new Date(last.t))!==today) return;
     log.pop(); save(KEY,log);
     undos.push({t:Date.now(),c:last.c,o:last.t}); save(UKEY,undos);
-    renderCounts();
     showToast(`↶ Removed one ${cat(last.c).short}`,false);
   }
-  document.getElementById('undo').addEventListener('click',undoLast);
   toastUndo.addEventListener('click',undoLast);
-  setInterval(()=>{ const k=dayKey(new Date()); if(k!==today){ today=k; renderCounts(); } },30000);
 
   // ---------- PIN ----------
   const pinModal=document.getElementById('pinModal'), pinIn=document.getElementById('pin'), pinErr=document.getElementById('pinErr');
   function askPin(){ pinIn.value=''; pinErr.textContent=''; pinModal.classList.add('open'); setTimeout(()=>pinIn.focus(),50); }
   document.getElementById('openReports').addEventListener('click',askPin);
-  document.getElementById('backupGo').addEventListener('click',askPin);
   document.getElementById('pinCancel').addEventListener('click',()=>pinModal.classList.remove('open'));
   function tryPin(){ if(pinIn.value===settings.pin){ pinModal.classList.remove('open'); openReports(); } else { pinErr.textContent='Incorrect PIN'; pinIn.value=''; } }
   document.getElementById('pinOk').addEventListener('click',tryPin);
@@ -408,10 +410,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     renderReport();
   }
   function openReports(){
+    checkDay();
     document.getElementById('legend').innerHTML=CATS.map(c=>`<span><i class="sw" style="background:${c.color}"></i>${c.name}</span>`).join('');
     reports.classList.add('open'); applyPreset();
   }
-  document.getElementById('closeReports').addEventListener('click',()=>{ reports.classList.remove('open'); renderCounts(); });
+  document.getElementById('closeReports').addEventListener('click',()=>reports.classList.remove('open'));
 
   function range(){ let a=fromEl.value||today, b=toEl.value||today; if(a>b) [a,b]=[b,a]; return [a,b]; }
   function recsBetween(a,b){ return log.filter(r=>{ const k=dayKey(new Date(r.t)); return k>=a&&k<=b; }); }
@@ -474,9 +477,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
       h+=`</tbody><tfoot><tr><td>Total</td>${CATS.map(c=>`<td>${tot[c.id]}</td>`).join('')}<td>${all}</td>${avgDays?`<td>${(all/avgDays).toFixed(1)}</td>`:''}<td class="u">${nu}</td></tr></tfoot></table>`;
       document.getElementById('table').innerHTML=h;
     }
-    document.getElementById('backupNote').textContent = settings.lastBackup
-      ? `Last full backup: ${fmtDate(settings.lastBackup)}. Keep the files somewhere safe; they are the only copy outside this iPad.`
-      : 'No full backup yet. Download one at least once a month; it is the only copy outside this iPad.';
     document.getElementById('storageNote').textContent = (storageOK?'':'Warning: storage unavailable, data will be lost when the page closes. ')+`${log.length.toLocaleString()} entries stored on this device. Data never leaves the device unless you download it. Version ${VERSION}.`;
     renderChecks();
   }
@@ -485,21 +485,21 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     document.getElementById('checksCard').style.display=settings.hideChecks?'none':'';
     document.getElementById('showChecks').style.display=settings.hideChecks?'':'none';
     if(settings.hideChecks) return;
-    const age=backupAge(), item=(ok,label,hint)=>`<li><span class="ic ${ok?'ok':'no'}">${ok?'✓':'!'}</span><span><b>${label}</b>${!ok&&hint?` <span class="hint">· ${hint}</span>`:''}</span></li>`;
+    const item=(ok,label,hint)=>`<li><span class="ic ${ok?'ok':'no'}">${ok?'✓':'!'}</span><span><b>${label}</b>${!ok&&hint?` <span class="hint">· ${hint}</span>`:''}</span></li>`;
+    const offline=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
     document.getElementById('checks').innerHTML=[
       item(isInstalled(), isInstalled()?'Installed on the Home Screen':'Not installed on the Home Screen', 'On the iPad, open this page in Safari, tap Share → Add to Home Screen, then always open it from the icon. This keeps the data safer.'),
-      item(!!(navigator.serviceWorker&&navigator.serviceWorker.controller), navigator.serviceWorker&&navigator.serviceWorker.controller?'Works without internet':'Offline mode not active yet', 'Open the app once with internet, then close and reopen it.'),
+      item(offline, offline?'Works without internet':'Offline mode not active yet', 'Open the app once with internet, then close and reopen it.'),
       item(!!wakeLock, wakeLock?'Screen stays on':'Screen may switch off', 'Set iPad Settings → Display & Brightness → Auto-Lock → Never.'),
-      item(log.length===0||age<BACKUP_DAYS, settings.lastBackup?`Last full backup ${fmtDate(settings.lastBackup)}`:'No full backup yet', 'Use “Full backup (all data)” above.'),
       item(settings.pin!==DEFAULT_PIN, settings.pin!==DEFAULT_PIN?'PIN changed from the default':'Default PIN still in use', 'Change it under Settings below.')
     ].join('');
   }
-
   function setChecksHidden(v){ settings.hideChecks=v; save(SKEY,settings); renderChecks(); }
   document.getElementById('hideChecks').addEventListener('click',()=>setChecksHidden(true));
   document.getElementById('showChecks').addEventListener('click',()=>setChecksHidden(false));
 
   // ---------- chart (grouped bars, SVG) ----------
+  // each bar shows its value on top; under each hour/day label sits the total of both categories
   const tip=document.getElementById('tip'), wrap=document.getElementById('chartWrap');
   function niceMax(v){ // 4 gridlines, whole-number steps
     const raw=Math.max(1,v/4), p=Math.pow(10,Math.floor(Math.log10(raw)));
@@ -510,21 +510,30 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     const el=document.getElementById('chart'); tip.style.display='none';
     const max=Math.max(0,...rows.flatMap(r=>CATS.map(c=>r.counts[c.id]||0)));
     if(!rows.length||max===0){ el.innerHTML='<p class="empty">No entries in this period.</p>'; return; }
-    const W=Math.max(320,wrap.clientWidth), H=280, L=40, R=8, T=10, B=28;
+    const W=Math.max(320,wrap.clientWidth), H=320, L=44, R=8, T=24, B=50;
     const pw=W-L-R, ph=H-T-B, top=niceMax(max), n=rows.length, gw=pw/n;
-    const bw=Math.max(2,Math.min(28,(gw*0.72-2)/CATS.length)), gap=2;
+    const bw=Math.max(2,Math.min(30,(gw*0.74-2)/CATS.length)), gap=2;
     const y=v=>T+ph-(v/top)*ph;
+    const totals=rows.map(r=>sum(r.counts));
+    const fs=Math.max(8,Math.min(12,bw*0.95)), showVals=bw>=7;
+    // thin out the hour/day labels (and their totals) only when they would not fit
+    const need=Math.max(...rows.map((r,i)=>Math.max(r.label.length*6.6,String(totals[i]).length*7.6)))+8;
+    const every=Math.max(1,Math.ceil(need/gw));
     let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block" font-family="inherit">`;
     for(let i=0;i<=4;i++){ const v=top*i/4, yy=y(v);
-      s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>`;
+      s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
       s+=`<text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--dim)">${Math.round(v)}</text>`; }
-    const every=Math.ceil(n/Math.floor(pw/44));
+    s+=`<text x="${L-8}" y="${H-9}" text-anchor="end" font-size="10" font-weight="700" fill="var(--dim)">Total</text>`;
     rows.forEach((r,i)=>{
-      const gx=L+i*gw, inner=CATS.length*bw+(CATS.length-1)*gap, x0=gx+(gw-inner)/2;
+      const gx=L+i*gw, inner=CATS.length*bw+(CATS.length-1)*gap, x0=gx+(gw-inner)/2, cx=gx+gw/2;
       CATS.forEach((c,j)=>{ const v=r.counts[c.id]||0; if(!v) return;
         const x=x0+j*(bw+gap), yy=y(v), h=T+ph-yy, rr=Math.min(4,bw/2,h);
-        s+=`<path d="M${x},${T+ph} V${yy+rr} Q${x},${yy} ${x+rr},${yy} H${x+bw-rr} Q${x+bw},${yy} ${x+bw},${yy+rr} V${T+ph} Z" fill="${c.color}"/>`; });
-      if(i%every===0) s+=`<text x="${gx+gw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--dim)">${r.label}</text>`;
+        s+=`<path d="M${x},${T+ph} V${yy+rr} Q${x},${yy} ${x+rr},${yy} H${x+bw-rr} Q${x+bw},${yy} ${x+bw},${yy+rr} V${T+ph} Z" fill="${c.color}"/>`;
+        if(showVals) s+=`<text x="${x+bw/2}" y="${yy-5}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="var(--text)">${v}</text>`; });
+      if(i%every===0){
+        s+=`<text x="${cx}" y="${H-28}" text-anchor="middle" font-size="11" fill="var(--dim)">${r.label}</text>`;
+        s+=`<text x="${cx}" y="${H-9}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${totals[i]}</text>`;
+      }
       s+=`<rect class="hit" data-i="${i}" x="${gx}" y="${T}" width="${gw}" height="${ph}" fill="transparent"/>`;
     });
     s+=`<line x1="${L}" x2="${W-R}" y1="${T+ph}" y2="${T+ph}" stroke="var(--line2)"/></svg>`;
@@ -537,7 +546,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
         tip.style.display='block';
         const gx=+h.getAttribute('x'), tw=tip.offsetWidth;   // sit beside the hovered group, not over it
         tip.style.left=(gx+gw+tw+6<=W ? gx+gw+6 : Math.max(0,gx-tw-6))+'px'; tip.style.top='0px';
-        el.querySelectorAll('.hit').forEach(o=>o.setAttribute('fill','transparent')); h.setAttribute('fill','rgba(40,82,176,.06)'); };
+        el.querySelectorAll('.hit').forEach(o=>o.setAttribute('fill','transparent')); h.setAttribute('fill','rgba(255,255,255,.04)'); };
       h.addEventListener('mouseenter',show); h.addEventListener('click',show);
     });
     el.querySelector('svg').addEventListener('mouseleave',()=>{ tip.style.display='none'; el.querySelectorAll('.hit').forEach(o=>o.setAttribute('fill','transparent')); });
@@ -570,10 +579,10 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   // cells: number | string | {date:'yyyy-mm-dd'} | {time:fraction of day}; row: array or {cells, bold}
   function sheetXml(sh){
     let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
-    if(sh.header) x+='<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+    x+='<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
     x+='<cols>'+sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
     sh.rows.forEach((row,ri)=>{
-      const cells=Array.isArray(row)?row:row.cells, bold=(sh.header&&ri===0)||row.bold, s=bold?' s="1"':'';
+      const cells=Array.isArray(row)?row:row.cells, bold=ri===0||row.bold, s=bold?' s="1"':'';
       x+=`<row r="${ri+1}">`;
       cells.forEach((v,ci)=>{
         if(v==null||v==='') return;
@@ -599,46 +608,23 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     ]);
   }
 
+  // three plain sheets: Per day (with a total row), Per hour, All entries
   const dayFrac=t=>{ const d=new Date(t); return (d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400; };
   function buildReport(recs,und,a,b){
-    const names=CATS.map(c=>c.name), cw=CATS.map(()=>18), nd=effDays(a,b);
-    const tot={}, utot={}; CATS.forEach(c=>{ tot[c.id]=0; utot[c.id]=0; });
-    recs.forEach(r=>tot[r.c]=(tot[r.c]||0)+1); und.forEach(u=>utot[u.c]=(utot[u.c]||0)+1);
-    const hourRows=byHour(recs,und), peak=busiest(hourRows), nu=und.length;
-    const summary=[
-      {cells:['Goods Room Throughput'],bold:true},
-      ['From',{date:a}],['To',{date:b}],
-      ['Generated',new Date().toLocaleString('en-AU')],
-      [],
-      {cells:['Category','Entries','Undone taps'],bold:true},
-      ...CATS.map(c=>[c.name,tot[c.id],utot[c.id]]),
-      {cells:['Total',recs.length,nu],bold:true},
-      ...(nd>0?[['Average per day',Math.round(recs.length/nd*10)/10],['Days with data',nd]]:[]),
-      ...(peak?[['Busiest hour',peak.long,peak.total]]:[]),
-      ['Undone taps, share of all taps',nu?`${(nu/(recs.length+nu)*100).toFixed(1)}%`:'0%'],
-      [],
-      ['Entries are the people counted. Undone taps were removed with Undo and are not included in the entries.']
-    ];
-    const perDay=[['Date',...names,'Total','Undone taps']];
+    const names=CATS.map(c=>c.name), cw=CATS.map(()=>20);
+    const tot={}; CATS.forEach(c=>tot[c.id]=0); recs.forEach(r=>tot[r.c]=(tot[r.c]||0)+1);
+    const perDay=[['Date',...names,'Total','Undone']];
     byDay(recs,a,b,und).forEach(r=>perDay.push([{date:r.key},...CATS.map(c=>r.counts[c.id]||0),sum(r.counts),r.counts._u||0]));
-    perDay.push({cells:['Total',...CATS.map(c=>tot[c.id]),recs.length,nu],bold:true});
-    const m={}, hk=t=>{ const d=new Date(t); return `${dayKey(d)}|${pad(d.getHours())}:00`; };
-    recs.forEach(r=>tally(m,hk(r.t),r.c)); und.forEach(u=>tally(m,hk(u.t),'_u'));
-    const perHour=[['Date','Hour',...names,'Total','Undone taps']];
-    Object.keys(m).sort().forEach(k=>{ const [dk,h]=k.split('|'); perHour.push([{date:dk},h,...CATS.map(c=>m[k][c.id]||0),sum(m[k]),m[k]._u||0]); });
-    const hod=[['Hour',...names,'Total','Average per day','Undone taps']];
-    hourRows.forEach(r=>{ const s=sum(r.counts); hod.push([r.long,...CATS.map(c=>r.counts[c.id]||0),s,nd?Math.round(s/nd*10)/10:'',r.counts._u||0]); });
+    perDay.push({cells:['Total',...CATS.map(c=>tot[c.id]),recs.length,und.length],bold:true});
+    const m={}; recs.forEach(r=>{ const d=new Date(r.t); tally(m,`${dayKey(d)}|${pad(d.getHours())}:00`,r.c); });
+    const perHour=[['Date','Hour',...names,'Total']];
+    Object.keys(m).sort().forEach(k=>{ const [dk,h]=k.split('|'); perHour.push([{date:dk},h,...CATS.map(c=>m[k][c.id]||0),sum(m[k])]); });
     const entries=[['Date','Time','Category']];
     recs.forEach(r=>entries.push([{date:dayKey(new Date(r.t))},{time:dayFrac(r.t)},cat(r.c).name]));
-    const undone=[['Date','Time undone','Category','Time of the tap undone']];
-    und.forEach(u=>undone.push([{date:dayKey(new Date(u.t))},{time:dayFrac(u.t)},cat(u.c).name,u.o?{time:dayFrac(u.o)}:'']));
     return workbook([
-      {name:'Summary',rows:summary,widths:[30,32,14]},
-      {name:'Per day',rows:perDay,widths:[14,...cw,10,13],header:true},
-      {name:'Per hour',rows:perHour,widths:[14,10,...cw,10,13],header:true},
-      {name:'By hour of day',rows:hod,widths:[16,...cw,10,16,13],header:true},
-      {name:'Every entry',rows:entries,widths:[14,12,32],header:true},
-      {name:'Undone taps',rows:undone,widths:[14,14,32,22],header:true}
+      {name:'Per day',rows:perDay,widths:[14,...cw,10,10]},
+      {name:'Per hour',rows:perHour,widths:[14,9,...cw,10]},
+      {name:'All entries',rows:entries,widths:[14,12,32]}
     ]);
   }
 
@@ -646,25 +632,22 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   async function deliver(filename,blob){
     try{
       const file=new File([blob],filename,{type:blob.type});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:filename}); return true; }
-    }catch(e){ if(e.name==='AbortError') return false; }
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:filename}); return; }
+    }catch(e){ if(e.name==='AbortError') return; }
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-    return true;
   }
   const fileTag=(a,b)=>a===b?a:`${a}_to_${b}`;
 
   document.getElementById('dlReport').addEventListener('click',()=>{
     const [a,b]=range(), recs=inRange();
     if(!recs.length) return alert('No entries in this period.');
-    deliver(`goods-room-report_${fileTag(a,b)}.xlsx`,buildReport(recs,undosBetween(a,b),a,b));
+    deliver(`goods-room_${fileTag(a,b)}.xlsx`,buildReport(recs,undosBetween(a,b),a,b));
   });
-  document.getElementById('dlBackup').addEventListener('click',async()=>{
-    if(!log.length) return alert('There are no entries to back up yet.');
+  document.getElementById('dlAll').addEventListener('click',()=>{
+    if(!log.length) return alert('There are no entries yet.');
     const a=dayKey(new Date(log[0].t)), b=today;
-    if(await deliver(`goods-room-backup_${fileTag(a,b)}.xlsx`,buildReport(log.slice(),undosBetween(a,b),a,b))){
-      settings.lastBackup=Date.now(); save(SKEY,settings); renderReport(); renderCounts();
-    }
+    deliver(`goods-room_all_${fileTag(a,b)}.xlsx`,buildReport(log.slice(),undosBetween(a,b),a,b));
   });
 
   // ---------- settings ----------
@@ -679,11 +662,10 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     if(!confirm(`Permanently delete ${n} entries from ${a} to ${b}? Download them first if you need them.`)) return;
     const keep=r=>{ const k=dayKey(new Date(r.t)); return k<a||k>b; };
     log=log.filter(keep); undos=undos.filter(keep);
-    save(KEY,log); save(UKEY,undos); renderReport(); renderCounts();
+    save(KEY,log); save(UKEY,undos); renderReport();
   });
 
-  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); undos=demoUndos(log); save(KEY,log); save(UKEY,undos); renderReport(); renderCounts(); });
-  renderCounts();
+  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); undos=demoUndos(log); save(KEY,log); save(UKEY,undos); renderReport(); });
 })();
 </script>
 </body>
