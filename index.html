@@ -64,8 +64,10 @@ button{font-family:inherit;cursor:pointer}
 .cat .name{font-weight:700;font-size:clamp(22px,min(4.4vh,2.6vw),46px);line-height:1.12}
 .cat .sub{font-weight:500;font-size:clamp(15px,min(2.7vh,1.7vw),28px);opacity:.85}
 .cat .chev{flex:none;width:clamp(26px,4vh,44px);height:clamp(26px,4vh,44px)}
+.cat .count{margin-top:clamp(4px,1.2vh,12px);display:flex;align-items:baseline;gap:8px;font-size:clamp(14px,2vh,20px);font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.cat .count b{font-size:clamp(40px,8vh,84px);font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .waves{position:absolute;z-index:0;left:0;right:0;bottom:0;width:100%;height:clamp(70px,15vh,160px);pointer-events:none}
-@media (orientation:portrait){.grid{grid-template-columns:1fr}.cat{min-height:clamp(110px,17vh,220px)}.cat .name{font-size:clamp(22px,3.4vh,44px)}.cat .sub{font-size:clamp(15px,2vh,26px)}}
+@media (orientation:portrait){.grid{grid-template-columns:1fr}.cat{min-height:clamp(110px,17vh,220px)}.cat .name{font-size:clamp(22px,3.4vh,44px)}.cat .sub{font-size:clamp(15px,2vh,26px)}.cat .count b{font-size:clamp(36px,6vh,72px)}}
 
 /* tap confirmation */
 .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;pointer-events:none;
@@ -261,7 +263,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='2.0';
+  const VERSION='2.1';
   // ---------- config ----------
   const ICONS={
     box:'<svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 56 18v28L32 58 8 46V18z"/><path d="M8 18l24 12 24-12M32 30v28M20 12l24 12"/></svg>',
@@ -330,7 +332,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
   // "today" follows the clock: checked every 30 s, whenever the app comes back to the front, and on every tap
   let today = dayKey(new Date());
-  function checkDay(){ const k=dayKey(new Date()); if(k!==today){ today=k; if(reports.classList.contains('open')) applyPreset(); } }
+  function checkDay(){ const k=dayKey(new Date()); if(k!==today){ today=k; renderCounts(); if(reports.classList.contains('open')) applyPreset(); } }
   setInterval(checkDay,30000);
   document.addEventListener('visibilitychange',()=>{ checkDay(); keepAwake(); });
 
@@ -339,10 +341,15 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   grid.innerHTML = CATS.map(c=>`
     <button class="cat ${c.cls}" data-id="${c.id}">
       ${ICONS[c.icon]}
-      <span class="txt"><span class="name">${c.name.replace('&','&amp;')}</span>${c.sub?`<span class="sub">${c.sub}</span>`:''}</span>
+      <span class="txt"><span class="name">${c.name.replace('&','&amp;')}</span>${c.sub?`<span class="sub">${c.sub}</span>`:''}<span class="count"><b id="n-${c.id}">0</b>today</span></span>
       ${CHEV}
     </button>`).join('');
   grid.querySelectorAll('.cat').forEach(b=>b.addEventListener('click',()=>record(b)));
+  function renderCounts(){   // today's count on each button
+    const counts={}; for(const r of log) if(dayKey(new Date(r.t))===today) counts[r.c]=(counts[r.c]||0)+1;
+    CATS.forEach(c=>document.getElementById('n-'+c.id).textContent=(counts[c.id]||0).toLocaleString());
+  }
+  renderCounts();
 
   // tap confirmation with its own undo
   const toast=document.getElementById('toast'), toastMsg=document.getElementById('toastMsg'), toastUndo=document.getElementById('toastUndo');
@@ -360,6 +367,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     lastTap=now; checkDay();
     log.push({t:now,c:btn.dataset.id}); save(KEY,log);
     btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
+    renderCounts();
     showToast(`<span class="tick">✓</span>Recorded: ${cat(btn.dataset.id).short}`,true);
     keepAwake();                                    // a tap counts as user activation if the first request was refused
   }
@@ -369,6 +377,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     if(!last||dayKey(new Date(last.t))!==today) return;
     log.pop(); save(KEY,log);
     undos.push({t:Date.now(),c:last.c,o:last.t}); save(UKEY,undos);
+    renderCounts();
     showToast(`↶ Removed one ${cat(last.c).short}`,false);
   }
   toastUndo.addEventListener('click',undoLast);
@@ -414,7 +423,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     document.getElementById('legend').innerHTML=CATS.map(c=>`<span><i class="sw" style="background:${c.color}"></i>${c.name}</span>`).join('');
     reports.classList.add('open'); applyPreset();
   }
-  document.getElementById('closeReports').addEventListener('click',()=>reports.classList.remove('open'));
+  document.getElementById('closeReports').addEventListener('click',()=>{ reports.classList.remove('open'); renderCounts(); });
 
   function range(){ let a=fromEl.value||today, b=toEl.value||today; if(a>b) [a,b]=[b,a]; return [a,b]; }
   function recsBetween(a,b){ return log.filter(r=>{ const k=dayKey(new Date(r.t)); return k>=a&&k<=b; }); }
@@ -662,10 +671,10 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     if(!confirm(`Permanently delete ${n} entries from ${a} to ${b}? Download them first if you need them.`)) return;
     const keep=r=>{ const k=dayKey(new Date(r.t)); return k<a||k>b; };
     log=log.filter(keep); undos=undos.filter(keep);
-    save(KEY,log); save(UKEY,undos); renderReport();
+    save(KEY,log); save(UKEY,undos); renderReport(); renderCounts();
   });
 
-  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); undos=demoUndos(log); save(KEY,log); save(UKEY,undos); renderReport(); });
+  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); undos=demoUndos(log); save(KEY,log); save(UKEY,undos); renderReport(); renderCounts(); });
 })();
 </script>
 </body>
