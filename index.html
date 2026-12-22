@@ -69,14 +69,21 @@ button{font-family:inherit;cursor:pointer}
 .waves{position:absolute;z-index:0;left:0;right:0;bottom:0;width:100%;height:clamp(70px,15vh,160px);pointer-events:none}
 @media (orientation:portrait){.grid{grid-template-columns:1fr}.cat{min-height:clamp(110px,17vh,220px)}.cat .name{font-size:clamp(22px,3.4vh,44px)}.cat .sub{font-size:clamp(15px,2vh,26px)}.cat .count b{font-size:clamp(36px,6vh,72px)}}
 
-/* tap confirmation */
-.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;pointer-events:none;
-  background:#fff;color:var(--bg);border-radius:999px;padding:8px 8px 8px 26px;display:flex;align-items:center;gap:18px;
-  font-size:clamp(16px,2.4vh,22px);font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.45);transition:opacity .15s,transform .15s;z-index:5;white-space:nowrap;max-width:94vw;min-height:62px}
-.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast .tick{color:var(--teal2);font-weight:900;margin-right:8px}
-.toast button{height:46px;padding:0 24px;border-radius:999px;border:none;background:var(--bg);color:#fff;font-size:17px;font-weight:700}
-.toast button[hidden]{display:none}
+/* fixed bottom bar: last tap + Undo */
+html,button{touch-action:manipulation}   /* no double-tap zoom delay: quick taps all count */
+.foot{position:absolute;z-index:2;left:calc(22px + env(safe-area-inset-left));right:calc(22px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
+  display:flex;justify-content:space-between;align-items:center;gap:12px}
+.last{color:var(--dim);font-size:clamp(14px,1.9vh,18px)}
+.last b{color:#fff}
+.undo{flex:none;height:56px;padding:0 26px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(14,26,43,.88);color:#fff;font-size:18px;font-weight:700;white-space:nowrap}
+.undo:active{background:var(--card2)}
+.undo:disabled{opacity:.35}
+
+/* short message after an undo; never takes taps */
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  background:#fff;color:var(--bg);border-radius:999px;padding:12px 24px;font-size:clamp(15px,2.1vh,20px);font-weight:700;
+  box-shadow:0 16px 40px rgba(0,0,0,.45);transition:opacity .15s,transform .15s;z-index:5;white-space:nowrap;max-width:94vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- overlays ---------- */
 .overlay{position:fixed;inset:0;background:var(--bg);display:none;z-index:10;
@@ -142,7 +149,7 @@ td.u{color:var(--dim)}
 .xbtn{flex:none;width:40px;height:40px;margin:-6px -6px 0 0;border-radius:50%;border:1px solid var(--line2);background:var(--card2);color:var(--dim);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}
 details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;padding:4px 0}
 .field{font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--text);width:160px}
-@media (max-width:620px){.report{padding:16px}.rhead h2{font-size:22px}.toast{padding-left:16px;gap:10px}}
+@media (max-width:620px){.report{padding:16px}.rhead h2{font-size:22px}.undo{padding:0 18px;font-size:16px}}
 </style>
 </head>
 <body>
@@ -165,6 +172,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     <div class="grid" id="grid"></div>
   </main>
 
+  <footer class="foot">
+    <div class="last" id="last"></div>
+    <button class="undo" id="undo" disabled>↶ Undo last</button>
+  </footer>
+
   <svg class="waves" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id="wt" x1="0" x2="1"><stop offset="0" stop-color="#18B4C9" stop-opacity=".95"/><stop offset="1" stop-color="#18B4C9" stop-opacity="0"/></linearGradient>
@@ -179,7 +191,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <div class="toast" id="toast" role="status" aria-live="polite">
   <span id="toastMsg"></span>
-  <button id="toastUndo">Undo</button>
 </div>
 
 <!-- PIN -->
@@ -263,7 +274,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='2.1';
+  const VERSION='2.2';
   // ---------- config ----------
   const ICONS={
     box:'<svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 56 18v28L32 58 8 46V18z"/><path d="M8 18l24 12 24-12M32 30v28M20 12l24 12"/></svg>',
@@ -345,30 +356,35 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
       ${CHEV}
     </button>`).join('');
   grid.querySelectorAll('.cat').forEach(b=>b.addEventListener('click',()=>record(b)));
-  function renderCounts(){   // today's count on each button
+  const undoBtn=document.getElementById('undo'), lastEl=document.getElementById('last');
+  function renderCounts(){   // today's count on each button, plus the last tap and the Undo button
     const counts={}; for(const r of log) if(dayKey(new Date(r.t))===today) counts[r.c]=(counts[r.c]||0)+1;
     CATS.forEach(c=>document.getElementById('n-'+c.id).textContent=(counts[c.id]||0).toLocaleString());
+    const last=log[log.length-1];
+    if(last && dayKey(new Date(last.t))===today){
+      const d=new Date(last.t);
+      lastEl.innerHTML=`Last: <b>${cat(last.c).short}</b> at ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      undoBtn.disabled=false;
+    } else { lastEl.textContent='Tap once for each person.'; undoBtn.disabled=true; }
   }
   renderCounts();
 
-  // tap confirmation with its own undo
-  const toast=document.getElementById('toast'), toastMsg=document.getElementById('toastMsg'), toastUndo=document.getElementById('toastUndo');
+  // short message after an undo (never blocks taps)
+  const toast=document.getElementById('toast'), toastMsg=document.getElementById('toastMsg');
   let toastTimer;
-  function showToast(html,withUndo){
-    toastMsg.innerHTML=html; toastUndo.hidden=!withUndo;
+  function showToast(html){
+    toastMsg.innerHTML=html;
     toast.classList.add('on'); clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>toast.classList.remove('on'),withUndo?6000:2000);
+    toastTimer=setTimeout(()=>toast.classList.remove('on'),2000);
   }
 
-  let lastTap=0;
+  // every tap counts: 3 people = 3 quick taps (touch-action:manipulation stops the browser merging them into a double-tap)
   function record(btn){
     const now=Date.now();
-    if(now-lastTap<400) return;                     // ignore accidental double-fire
-    lastTap=now; checkDay();
+    checkDay();
     log.push({t:now,c:btn.dataset.id}); save(KEY,log);
     btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
     renderCounts();
-    showToast(`<span class="tick">✓</span>Recorded: ${cat(btn.dataset.id).short}`,true);
     keepAwake();                                    // a tap counts as user activation if the first request was refused
   }
   function undoLast(){
@@ -378,9 +394,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     log.pop(); save(KEY,log);
     undos.push({t:Date.now(),c:last.c,o:last.t}); save(UKEY,undos);
     renderCounts();
-    showToast(`↶ Removed one ${cat(last.c).short}`,false);
+    showToast(`↶ Removed one ${cat(last.c).short}`);
   }
-  toastUndo.addEventListener('click',undoLast);
+  undoBtn.addEventListener('click',undoLast);
 
   // ---------- PIN ----------
   const pinModal=document.getElementById('pinModal'), pinIn=document.getElementById('pin'), pinErr=document.getElementById('pinErr');
