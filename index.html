@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Goods Room">
 <meta name="theme-color" content="#0E1A2B">
-<title>Goods Room Throughput (Demo)</title>
+<title>Goods Room Throughput</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -33,9 +33,8 @@ button{font-family:inherit;cursor:pointer}
 .app{position:relative;height:100%;overflow:hidden;
   background:radial-gradient(120% 80% at 50% 12%,#1A2B43 0%,#0F1C2E 55%,#0B1524 100%)}
 .topbar{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));right:calc(18px + env(safe-area-inset-right));
-  display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+  display:flex;justify-content:flex-end;align-items:center;pointer-events:none}
 .topbar>*{pointer-events:auto}
-.demo{background:#D1242F;color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:6px;text-transform:uppercase}
 .corner{height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--dim);font-size:15px;font-weight:600}
 .kiosk{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
   padding:calc(clamp(56px,8vh,90px) + env(safe-area-inset-top)) calc(clamp(18px,4.5vw,64px) + env(safe-area-inset-right)) calc(clamp(60px,13vh,140px) + env(safe-area-inset-bottom)) calc(clamp(18px,4.5vw,64px) + env(safe-area-inset-left))}
@@ -152,7 +151,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 <body>
 <div class="app">
   <div class="topbar">
-    <span class="demo">Demo · sample data</span>
     <button class="corner" id="openReports">Reports</button>
   </div>
 
@@ -259,7 +257,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
       <p class="note">The PIN keeps casual users out of the reports. It is not strong security, so don't reuse a PIN from another system.</p>
       <div style="margin-top:14px" class="row">
         <button class="pbtn danger" id="clearRange">Delete records in selected period</button>
-        <button class="pbtn" id="resetDemo">Reset demo data</button>
         <button class="pbtn" id="showChecks">Show device check again</button>
       </div>
       <p class="note" id="storageNote"></p>
@@ -269,7 +266,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='2.4';
+  const VERSION='3.0';
   // ---------- config ----------
   const ICONS={
     box:'<svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 56 18v28L32 58 8 46V18z"/><path d="M8 18l24 12 24-12M32 30v28M20 12l24 12"/></svg>',
@@ -280,7 +277,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     {id:'retail', name:'Retail Staff & Delivery Workers', short:'Retail & Delivery', sub:'', icon:'box', cls:'b-retail', color:'#F5C242'},
     {id:'ops',    name:'Airport Operators', short:'Airport Operators', sub:'Airlines and airport staff', icon:'plane', cls:'b-ops', color:'#18B4C9'}
   ];
-  const KEY='goodsroom.demo.log.v1', UKEY='goodsroom.demo.undo.v1', SKEY='goodsroom.demo.settings.v1', DEFAULT_PIN='1234';
+  const KEY='goodsroom.log.v1', UKEY='goodsroom.undo.v1', SKEY='goodsroom.settings.v1', DEFAULT_PIN='1234';
 
   // ---------- storage ----------
   let storageOK = true;
@@ -289,29 +286,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   let log = load(KEY, []);                         // [{t: epoch ms, c: cat id}]
   let undos = load(UKEY, []);                      // undone taps: [{t: when undone, c: cat id, o: time of the tap removed}]
   let settings = Object.assign({pin:DEFAULT_PIN}, load(SKEY, {}));
-  // ---------- DEMO: fill 6 weeks of sample data on first open ----------
-  const DEMO = true;
-  function demoSeed(){
-    const out=[], now=new Date(); let s=11; const rnd=()=>{ s=(s*9301+49297)%233280; return s/233280; };
-    for(let d=42; d>=0; d--){
-      const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()-d), wkend=[0,6].includes(day.getDay());
-      for(let h=4; h<=22; h++){
-        if(d===0 && h>now.getHours()) break;
-        const peak=(h>=5&&h<=8)?2.2:(h>=13&&h<=16)?1.7:(h>=20)?0.5:1, k=wkend?0.7:1;
-        const nr=Math.round(rnd()*4*peak*k), no=Math.round(rnd()*6*peak*k);
-        for(let i=0;i<nr;i++) out.push({t:+day+h*3.6e6+Math.floor(rnd()*3.6e6),c:'retail'});
-        for(let i=0;i<no;i++) out.push({t:+day+h*3.6e6+Math.floor(rnd()*3.6e6),c:'ops'});
-      }
-    }
-    return out.filter(r=>r.t<=Date.now()).sort((a,b)=>a.t-b.t);
-  }
-  function demoUndos(recs){    // about 1.5% of taps were mistakes, undone a few seconds later
-    let s=5; const rnd=()=>{ s=(s*9301+49297)%233280; return s/233280; };
-    return recs.filter(()=>rnd()<0.015).map(r=>({t:r.t+3000+Math.floor(rnd()*15000),c:r.c,o:r.t})).filter(u=>u.t<=Date.now());
-  }
-  if(DEMO && !log.length){ log=demoSeed(); save(KEY,log); }
-  if(DEMO && localStorage.getItem(UKEY)===null){ undos=demoUndos(log); save(UKEY,undos); }
-  if(!DEMO) document.querySelector('.demo').remove();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 
   // ---------- offline + install ----------
@@ -695,7 +669,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     save(KEY,log); save(UKEY,undos); renderReport(); renderCounts();
   });
 
-  const rd=document.getElementById('resetDemo'); if(rd) rd.addEventListener('click',()=>{ log=demoSeed(); undos=demoUndos(log); save(KEY,log); save(UKEY,undos); renderReport(); renderCounts(); });
 })();
 </script>
 </body>

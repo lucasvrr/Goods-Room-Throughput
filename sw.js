@@ -1,7 +1,7 @@
 // Offline support: serve the app from the cache, refresh the cache in the background.
 // A new index.html shows on the next open after it has been fetched once.
 // Bump CACHE only when this file or the list of files changes.
-const CACHE = 'goodsroom-v2';
+const CACHE = 'goodsroom-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/gca-logo.webp'];
 
 self.addEventListener('install', e => {

@@ -20,13 +20,13 @@ All paths are relative, so it works from a sub-folder.
 6. Reports → Settings: **change the PIN** (default `1234`).
 7. Reports → **Device check**: everything should show a green tick.
 
-## Before going live
+## Data and logo
 
-- In `index.html` set `const DEMO = false;` (this also hides the red "Demo" badge).
-- Data is stored under keys starting `goodsroom.demo.`; change `KEY`, `UKEY` and `SKEY` (drop `demo`) so live data never mixes with demo data.
+- Records are stored on the iPad under keys starting `goodsroom.`. Do not rename `KEY`, `UKEY` or `SKEY` in `index.html`: the app would start empty.
+- Deleting the Home Screen icon can delete the records. Download the Excel file regularly.
 - Official logo: `icons/gca-logo.webp`. To change it, replace that file and bump `CACHE` in `sw.js`.
 
 ## Updating
 
 Push a new `index.html`. The iPad picks it up after the app is opened twice with internet.
-If you change `sw.js` or add files, bump `CACHE` in `sw.js` (`goodsroom-v2`, …).
+If you change `sw.js` or add files, bump `CACHE` in `sw.js` (`goodsroom-v4`, …).
