@@ -24,7 +24,7 @@ All paths are relative, so it works from a sub-folder.
 
 - In `index.html` set `const DEMO = false;` (this also hides the red "Demo" badge).
 - Data is stored under keys starting `goodsroom.demo.`; change `KEY`, `UKEY` and `SKEY` (drop `demo`) so live data never mixes with demo data.
-- Official logo: add the file `gca-logo.png` next to `index.html`; it replaces the "GCA" letters on the start screen.
+- Official logo: `icons/gca-logo.webp`. To change it, replace that file and bump `CACHE` in `sw.js`.
 
 ## Updating
 

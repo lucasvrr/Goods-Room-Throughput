@@ -40,12 +40,8 @@ button{font-family:inherit;cursor:pointer}
 .kiosk{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
   padding:calc(clamp(56px,8vh,90px) + env(safe-area-inset-top)) calc(clamp(18px,4.5vw,64px) + env(safe-area-inset-right)) calc(clamp(60px,13vh,140px) + env(safe-area-inset-bottom)) calc(clamp(18px,4.5vw,64px) + env(safe-area-inset-left))}
 .brand{display:flex;flex-direction:column;align-items:center}
-.logo-mark{font-weight:900;font-size:clamp(54px,10vh,108px);line-height:.9;letter-spacing:-.04em}
-.logo-mark .g{color:var(--gold)} .logo-mark .ca{color:var(--teal)}
-.logo-img{display:none;height:clamp(54px,10vh,108px);width:auto}
-.has-logo .logo-img{display:block} .has-logo .logo-mark{display:none}
-.logo-name{margin-top:clamp(6px,1.2vh,12px);font-weight:700;font-size:clamp(14px,2.6vh,27px);letter-spacing:.06em;color:#fff}
-.logo-rule{width:clamp(140px,19vw,310px);height:5px;border-radius:3px;background:var(--teal);margin-top:clamp(10px,1.8vh,18px)}
+.logo-img{display:block;height:clamp(84px,16vh,170px);width:auto}
+.logo-rule{width:clamp(140px,19vw,310px);height:5px;border-radius:3px;background:var(--teal);margin-top:clamp(14px,2.6vh,26px)}
 .title{margin-top:clamp(16px,3.6vh,42px);font-weight:700;font-size:min(10vh,9vw);line-height:1;letter-spacing:-.01em;color:#fff}
 .prompt{margin-top:clamp(12px,2.4vh,24px);font-weight:600;font-size:clamp(13px,2.4vh,24px);letter-spacing:.32em;padding-left:.32em;color:#AAB6C6}
 .grid{margin-top:clamp(26px,5.5vh,60px);width:100%;max-width:1520px;display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2.6vw,44px)}
@@ -63,7 +59,6 @@ button{font-family:inherit;cursor:pointer}
 .cat .txt{flex:1;display:flex;flex-direction:column;gap:6px}
 .cat .name{font-weight:700;font-size:clamp(22px,min(4.4vh,2.6vw),46px);line-height:1.12}
 .cat .sub{font-weight:500;font-size:clamp(15px,min(2.7vh,1.7vw),28px);opacity:.85}
-.cat .chev{flex:none;width:clamp(26px,4vh,44px);height:clamp(26px,4vh,44px)}
 .cat .count{margin-top:clamp(4px,1.2vh,12px);display:flex;align-items:baseline;gap:8px;font-size:clamp(14px,2vh,20px);font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
 .cat .count b{font-size:clamp(40px,8vh,84px);font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .waves{position:absolute;z-index:0;left:0;right:0;bottom:0;width:100%;height:clamp(70px,15vh,160px);pointer-events:none}
@@ -84,6 +79,8 @@ html,button{touch-action:manipulation}   /* no double-tap zoom delay: quick taps
   background:#fff;color:var(--bg);border-radius:999px;padding:12px 24px;font-size:clamp(15px,2.1vh,20px);font-weight:700;
   box-shadow:0 16px 40px rgba(0,0,0,.45);transition:opacity .15s,transform .15s;z-index:5;white-space:nowrap;max-width:94vw}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.credit{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));padding:9px 16px;border-radius:10px;background:var(--card2);border:1px solid var(--gold);color:var(--text);font-size:15px;font-weight:600;opacity:0;pointer-events:none}
+.credit.on{opacity:1}
 
 /* ---------- overlays ---------- */
 .overlay{position:fixed;inset:0;background:var(--bg);display:none;z-index:10;
@@ -161,10 +158,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
   <main class="kiosk">
     <div class="brand">
-      <!-- To use the official logo, add the file gca-logo.png next to index.html: it replaces the GCA letters. -->
-      <img class="logo-img" src="gca-logo.png" alt="Gold Coast Airport" onload="document.body.classList.add('has-logo')" onerror="this.remove()">
-      <div class="logo-mark" aria-hidden="true"><span class="g">G</span><span class="ca">CA</span></div>
-      <div class="logo-name">GOLD COAST AIRPORT</div>
+      <img class="logo-img" src="icons/gca-logo.webp" width="1280" height="698" alt="Gold Coast Airport">
       <div class="logo-rule"></div>
     </div>
     <h1 class="title">Goods Room</h1>
@@ -189,6 +183,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   </svg>
 </div>
 
+<div class="credit" id="credit" aria-hidden="true">Created by Lucas Rodrigues</div>
 <div class="toast" id="toast" role="status" aria-live="polite">
   <span id="toastMsg"></span>
 </div>
@@ -274,13 +269,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='2.3';
+  const VERSION='2.4';
   // ---------- config ----------
   const ICONS={
     box:'<svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 56 18v28L32 58 8 46V18z"/><path d="M8 18l24 12 24-12M32 30v28M20 12l24 12"/></svg>',
     plane:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>'
   };
-  const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   // ids stay 'retail' and 'ops' so earlier records keep their category
   const CATS = [
     {id:'retail', name:'Retail Staff & Delivery Workers', short:'Retail & Delivery', sub:'', icon:'box', cls:'b-retail', color:'#F5C242'},
@@ -353,7 +347,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     <button class="cat ${c.cls}" data-id="${c.id}">
       ${ICONS[c.icon]}
       <span class="txt"><span class="name">${c.name.replace('&','&amp;')}</span>${c.sub?`<span class="sub">${c.sub}</span>`:''}<span class="count"><b id="n-${c.id}">0</b></span></span>
-      ${CHEV}
     </button>`).join('');
   grid.querySelectorAll('.cat').forEach(b=>b.addEventListener('click',()=>record(b)));
   const undoBtn=document.getElementById('undo'), lastEl=document.getElementById('last');
@@ -397,6 +390,18 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
     showToast(`↶ Removed one ${cat(last.c).short}`);
   }
   undoBtn.addEventListener('click',undoLast);
+
+  // Easter egg: 20 taps in a row in the bottom left corner show the credit for 5 seconds.
+  const credit=document.getElementById('credit');
+  let eggTaps=0, eggLast=0, eggTimer;
+  document.querySelector('.app').addEventListener('pointerdown',e=>{
+    const now=Date.now(), corner=e.clientX<140 && e.clientY>innerHeight-140 && !e.target.closest('button');
+    eggTaps = !corner ? 0 : now-eggLast<1500 ? eggTaps+1 : 1;
+    eggLast=now;
+    if(eggTaps<20) return;
+    eggTaps=0; credit.classList.add('on'); clearTimeout(eggTimer);
+    eggTimer=setTimeout(()=>credit.classList.remove('on'),5000);
+  });
 
   // ---------- PIN ----------
   const pinModal=document.getElementById('pinModal'), pinIn=document.getElementById('pin'), pinErr=document.getElementById('pinErr');
