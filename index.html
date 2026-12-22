@@ -274,7 +274,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
 
 <script>
 (function(){
-  const VERSION='2.2';
+  const VERSION='2.3';
   // ---------- config ----------
   const ICONS={
     box:'<svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 56 18v28L32 58 8 46V18z"/><path d="M8 18l24 12 24-12M32 30v28M20 12l24 12"/></svg>',
@@ -352,7 +352,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:600;p
   grid.innerHTML = CATS.map(c=>`
     <button class="cat ${c.cls}" data-id="${c.id}">
       ${ICONS[c.icon]}
-      <span class="txt"><span class="name">${c.name.replace('&','&amp;')}</span>${c.sub?`<span class="sub">${c.sub}</span>`:''}<span class="count"><b id="n-${c.id}">0</b>today</span></span>
+      <span class="txt"><span class="name">${c.name.replace('&','&amp;')}</span>${c.sub?`<span class="sub">${c.sub}</span>`:''}<span class="count"><b id="n-${c.id}">0</b></span></span>
       ${CHEV}
     </button>`).join('');
   grid.querySelectorAll('.cat').forEach(b=>b.addEventListener('click',()=>record(b)));
